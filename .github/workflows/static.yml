@@ -9,6 +9,10 @@ on:
   # Allows you to run this workflow manually from the Actions tab
   workflow_dispatch:
 
+  # Rebuild weekly so the publication list stays in sync with Google Scholar
+  schedule:
+    - cron: "17 3 * * 1"
+
 # Sets permissions of the GITHUB_TOKEN to allow deployment to GitHub Pages
 permissions:
   contents: read
@@ -31,6 +35,9 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+      - name: Fetch publications from Google Scholar
+        continue-on-error: true
+        run: python3 scripts/fetch_scholar.py
       - name: Setup Pages
         uses: actions/configure-pages@v5
       - name: Upload artifact
