@@ -6,6 +6,7 @@ publications.json is left untouched so the site keeps its last good list.
 import json, sys, urllib.parse, urllib.request
 
 ORCID = "0000-0001-8366-7967"
+INSPIRE_AUTHOR = "2826240"
 FIELDS = "titles,arxiv_eprints,publication_info,dois,earliest_date,citation_count,collaborations,author_count,control_number"
 
 
@@ -17,7 +18,7 @@ def search(query):
 
 
 def main():
-    hits = search(f"orcid:{ORCID}") or search(f"a {ORCID}")
+    hits = search(f"authors.recid:{INSPIRE_AUTHOR}") or search(f"orcid:{ORCID}")
     pubs = []
     for h in hits:
         m = h["metadata"]
