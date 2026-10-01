@@ -71,3 +71,5 @@ main>section:nth-child(even){background:var(--card);border-top:1px solid var(--b
 main>section:nth-child(even) .card,main>section:nth-child(even) .facts div,main>section:nth-child(even) .tags span,main>section:nth-child(even) .contact li,main>section:nth-child(even) .profile-links a{background:var(--bg)}
 main>section h2{margin-top:0}
 footer{margin-top:0}
+.pub-disclaimer{background:var(--card);border-left:4px solid var(--accent);border-radius:8px;padding:12px 16px;color:var(--muted);font-size:.95rem}
+main>section:nth-child(even) .pub-disclaimer{background:var(--bg)}
