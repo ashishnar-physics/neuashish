@@ -1,45 +1,118 @@
 <!DOCTYPE html>
-<html lang="en"><head>
-<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Ashish Narayan | Portfolio</title>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ashish Narayan | Astroparticle Physics, TIFR</title>
+<meta name="description" content="Ashish Narayan – PhD researcher at TIFR Mumbai working on neutrino astronomy with IceCube, machine learning for IceCube-Gen2, and SiPM detector instrumentation.">
+<meta property="og:title" content="Ashish Narayan | Astroparticle Physics">
+<meta property="og:description" content="Neutrino astronomy, IceCube, machine learning and detector instrumentation at TIFR.">
+<meta property="og:image" content="assets/icecube.jpg">
+<meta property="og:type" content="website">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>ν</text></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
-</head><body>
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"Person","name":"Ashish Narayan","jobTitle":"PhD Researcher","affiliation":{"@type":"Organization","name":"Tata Institute of Fundamental Research"},"email":"mailto:ashish.narayan@tifr.res.in","sameAs":["https://orcid.org/0000-0001-8366-7967"]}
+</script>
+</head>
+<body>
 <header class="hero">
-<div class="overlay">
-<nav><h2>Ashish Narayan</h2><a href="#about">About</a><a href="#research">Research</a><a href="#cv">CV</a><a href="#contact">Contact</a></nav>
-<div class="hero-content">
-<div><h1>Astroparticle Physicist</h1><p>PhD Researcher at TIFR working on Neutrino Astronomy, IceCube, Machine Learning and Detector Instrumentation.</p>
-<a class="btn" href="assets/Ashish_Narayan_CV.pdf">Download CV</a></div>
-<img src="assets/icecube.jpg" alt="IceCube">
-</div></div></header>
+  <nav class="container">
+    <a class="brand" href="#">Ashish Narayan</a>
+    <button class="menu-toggle" aria-label="Toggle menu" aria-expanded="false">☰</button>
+    <div class="nav-links">
+      <a href="#about">About</a><a href="#research">Research</a><a href="#experience">Experience</a>
+      <a href="#teaching">Teaching</a><a href="#cv">CV</a><a href="#contact">Contact</a>
+    </div>
+  </nav>
+  <div class="container hero-content">
+    <div>
+      <p class="eyebrow">PhD Researcher · TIFR Mumbai</p>
+      <h1>Astroparticle Physicist</h1>
+      <p>Neutrino astronomy with IceCube, machine learning for IceCube-Gen2, and SiPM detector instrumentation.</p>
+      <div class="actions">
+        <a class="btn" href="assets/Ashish_Narayan_CV.pdf">Download CV</a>
+        <a class="btn ghost" href="#contact">Get in touch</a>
+      </div>
+    </div>
+    <img src="assets/icecube.jpg" alt="Ashish Narayan with an IceCube D-Egg optical module">
+  </div>
+</header>
 
-<section id="about"><h2>About Me</h2>
-<p>I am a PhD researcher in the Department of High Energy Physics at Tata Institute of Fundamental Research (TIFR), Mumbai. My research focuses on neutrino astronomy, multimessenger astrophysics, IceCube data analysis, machine learning for next-generation neutrino telescopes, and detector instrumentation.</p>
+<main>
+<section id="about" class="container">
+  <h2>About Me</h2>
+  <p>I am a PhD researcher in the Department of High Energy Physics at the Tata Institute of Fundamental Research (TIFR), Mumbai, advised by Dr. Mohamed Rameez. My research focuses on neutrino astronomy, multimessenger astrophysics, IceCube data analysis, machine learning for next-generation neutrino telescopes, and detector instrumentation.</p>
+  <div class="facts">
+    <div><strong>PhD</strong><span>Astroparticle Physics, TIFR (2026, tentative)</span></div>
+    <div><strong>Int. BS-MS</strong><span>Physics, NIT Rourkela (2014–2019)</span></div>
+    <div><strong>CSIR JRF</strong><span>Qualified, 2020</span></div>
+  </div>
 </section>
 
-<section id="research">
-<h2>Research</h2>
-<div class="cards">
-<div class="card"><h3>Neutrino Astronomy</h3><p>IceCube point-source and extended-source searches, Cygnus region analyses and multimessenger studies.</p></div>
-<div class="card"><h3>Machine Learning</h3><p>GNNs, reconstruction algorithms and AI for IceCube-Gen2.</p></div>
-<div class="card"><h3>Instrumentation</h3><p>SiPM readout electronics, D-Egg service task and detector R&D.</p></div>
-</div>
-<img class="wide" src="assets/lab.jpg">
+<section id="research" class="container">
+  <h2>Research</h2>
+  <div class="cards">
+    <article class="card"><h3>Neutrino Astronomy</h3><p>Point-source and extended-source searches with IceCube and HAWC data, including Cygnus region analyses and multimessenger studies.</p></article>
+    <article class="card"><h3>Machine Learning</h3><p>Graph neural networks and ML-based reconstruction of electron-neutrino events for IceCube-Gen2.</p></article>
+    <article class="card"><h3>Instrumentation</h3><p>Front-end and back-end SiPM readout electronics for positronium experiments; D-Egg collaboration service task.</p></article>
+  </div>
+  <figure><img class="wide" src="assets/lab.jpg" alt="Detector instrumentation lab at TIFR" loading="lazy"><figcaption>Detector R&amp;D in the lab at TIFR.</figcaption></figure>
 </section>
 
-<section><h2>Skills</h2>
-<ul><li>Python, C++, FORTRAN</li><li>PyTorch, TensorFlow, IceTray, Gammapy, SkyLLH</li><li>Statistical Data Analysis, Deep Learning, Scientific Computing</li></ul>
+<section id="experience" class="container">
+  <h2>Experience</h2>
+  <ul class="timeline">
+    <li><span>2021 – present</span><div><strong>PhD Researcher</strong>, TIFR Mumbai<br>IceCube &amp; HAWC neutrino astronomy; ML reconstruction for IceCube-Gen2; SiPM readout systems.</div></li>
+    <li><span>Service</span><div><strong>Collaboration Service Task</strong>, ICEHAP, Chiba, Japan (D-Egg)</div></li>
+    <li><span>2014 – 2019</span><div><strong>Int. BS-MS Physics</strong>, NIT Rourkela<br>MSc project: Neutrino oscillations in vacuum and matter (Dr. Sasmita Mishra).</div></li>
+  </ul>
 </section>
 
-<section id="cv"><h2>Curriculum Vitae</h2>
-<p>Download the latest CV below.</p>
-<a class="btn" href="assets/Ashish_Narayan_CV.pdf">Download PDF</a>
+<section id="teaching" class="container">
+  <h2>Teaching &amp; Outreach</h2>
+  <div class="cards">
+    <article class="card"><h3>ML4HEP 2026, TIFR</h3><p>Tutorial instructor: GNNs for IceCube using the IceCube Kaggle open dataset.</p></article>
+    <article class="card"><h3>Teaching Assistant</h3><p>Classical Mechanics I, Central University of South Bihar (2019–2020).</p></article>
+    <article class="card"><h3>Science Communication</h3><p><em>Fifty Grades of Science</em> on Instagram &amp; YouTube (2k+ followers); Frontiers of Science volunteer at TIFR.</p></article>
+  </div>
 </section>
 
-<section id="contact"><h2>Contact</h2>
-<p>Email: ashish.narayan@tifr.res.in</p>
-<p>ORCID: 0000-0001-8366-7967</p>
+<section id="skills" class="container">
+  <h2>Skills</h2>
+  <div class="tags">
+    <span>Python</span><span>C++</span><span>FORTRAN</span><span>PyTorch</span><span>TensorFlow</span><span>IceTray</span>
+    <span>Gammapy</span><span>SkyLLH</span><span>NumPy / SciPy</span><span>emcee</span><span>Git</span>
+    <span>Statistical modelling</span><span>Deep learning</span><span>SiPM electronics</span>
+  </div>
 </section>
 
-<footer>© 2026 Ashish Narayan</footer>
-</body></html>
+<section id="publications" class="container">
+  <h2>Publications</h2>
+  <p>As a member of the IceCube Collaboration, my author-list publications are available on
+    <a href="https://inspirehep.net/search?p=a%20Ashish.Narayan" target="_blank" rel="noopener">INSPIRE-HEP</a> and
+    <a href="https://orcid.org/0000-0001-8366-7967" target="_blank" rel="noopener">ORCID</a>.</p>
+</section>
+
+<section id="cv" class="container">
+  <h2>Curriculum Vitae</h2>
+  <p>Download the latest version of my CV.</p>
+  <a class="btn" href="assets/Ashish_Narayan_CV.pdf">Download PDF</a>
+</section>
+
+<section id="contact" class="container">
+  <h2>Contact</h2>
+  <ul class="contact">
+    <li>Email: <a href="mailto:ashish.narayan@tifr.res.in">ashish.narayan@tifr.res.in</a></li>
+    <li>ORCID: <a href="https://orcid.org/0000-0001-8366-7967" target="_blank" rel="noopener">0000-0001-8366-7967</a></li>
+    <li>Address: Dept. of High Energy Physics, TIFR, Homi Bhabha Road, Mumbai, India</li>
+  </ul>
+</section>
+</main>
+
+<footer>© <span id="year">2026</span> Ashish Narayan</footer>
+<script src="script.js"></script>
+</body>
+</html>
