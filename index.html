@@ -18,15 +18,17 @@
 </script>
 </head>
 <body>
-<header class="hero">
+<div class="topbar">
   <nav class="container">
     <a class="brand" href="#">Ashish Narayan</a>
     <button class="menu-toggle" aria-label="Toggle menu" aria-expanded="false">☰</button>
     <div class="nav-links">
-      <a href="#about">About</a><a href="#research">Research</a><a href="#experience">Experience</a>
-      <a href="#teaching">Teaching</a><a href="#publications">Publications</a><a href="#cv">CV</a><a href="#contact">Contact</a>
+      <a href="#about">About</a><a href="#research">Research</a><a href="#publications">Publications</a><a href="#experience">Experience</a>
+      <a href="#teaching">Teaching</a><a href="assets/Ashish_Narayan_CV.pdf">CV ↓</a><a href="#contact">Contact</a>
     </div>
   </nav>
+</div>
+<header class="hero">
   <div class="container hero-content">
     <div>
       <p class="eyebrow">PhD Researcher · TIFR Mumbai</p>
@@ -62,6 +64,18 @@
   <figure><img class="wide" src="assets/lab.jpg" alt="Detector instrumentation lab at TIFR" loading="lazy"><figcaption>Detector R&amp;D in the lab at TIFR.</figcaption></figure>
 </section>
 
+<section id="publications" class="container">
+  <h2>Publications</h2>
+  <ol id="pub-list" class="pubs"></ol>
+  <button id="pub-more" class="btn ghost-dark" hidden>Show all publications</button>
+  <p class="pub-note">Source: INSPIRE-HEP (updated weekly). Also on:</p>
+  <div class="profile-links">
+    <a href="https://scholar.google.com/citations?user=9tgcf44AAAAJ&amp;hl=en" target="_blank" rel="noopener">Google Scholar ↗</a>
+    <a href="https://inspirehep.net/literature?q=orcid%3A0000-0001-8366-7967&amp;sort=mostrecent" target="_blank" rel="noopener">INSPIRE-HEP ↗</a>
+    <a href="https://orcid.org/0000-0001-8366-7967" target="_blank" rel="noopener">ORCID ↗</a>
+  </div>
+</section>
+
 <section id="experience" class="container">
   <h2>Experience</h2>
   <ul class="timeline">
@@ -87,23 +101,6 @@
     <span>Gammapy</span><span>SkyLLH</span><span>NumPy / SciPy</span><span>emcee</span><span>Git</span>
     <span>Statistical modelling</span><span>Deep learning</span><span>SiPM electronics</span>
   </div>
-</section>
-
-<section id="publications" class="container">
-  <h2>Publications</h2>
-  <ol id="pub-list" class="pubs"></ol>
-  <p class="pub-note">My publications as a member of the IceCube Collaboration are listed on:</p>
-  <div class="profile-links">
-    <a href="https://scholar.google.com/citations?user=9tgcf44AAAAJ&amp;hl=en" target="_blank" rel="noopener">Google Scholar ↗</a>
-    <a href="https://inspirehep.net/search?p=a%20Ashish.Narayan" target="_blank" rel="noopener">INSPIRE-HEP ↗</a>
-    <a href="https://orcid.org/0000-0001-8366-7967" target="_blank" rel="noopener">ORCID ↗</a>
-  </div>
-</section>
-
-<section id="cv" class="container">
-  <h2>Curriculum Vitae</h2>
-  <p>Download the latest version of my CV.</p>
-  <a class="btn" href="assets/Ashish_Narayan_CV.pdf">Download PDF</a>
 </section>
 
 <section id="contact" class="container">
