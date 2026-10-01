@@ -49,3 +49,8 @@ footer{text-align:center;background:var(--hero);color:#cfd8ea;padding:20px;margi
   .hero-content h1{font-size:2rem}
   .timeline li{flex-direction:column;gap:2px}
 }
+.pubs{padding-left:1.4em}
+.pubs li{margin-bottom:14px}
+.pubs a{font-weight:600;text-decoration:none}
+.pubs .meta{color:var(--muted);font-size:.92rem}
+.pub-note{color:var(--muted)}
