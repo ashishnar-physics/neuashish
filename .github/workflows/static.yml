@@ -9,7 +9,7 @@ on:
   # Allows you to run this workflow manually from the Actions tab
   workflow_dispatch:
 
-  # Rebuild weekly so the publication list stays in sync with Google Scholar
+  # Rebuild weekly so the publication list stays in sync with INSPIRE-HEP
   schedule:
     - cron: "17 3 * * 1"
 
@@ -35,9 +35,9 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-      - name: Fetch publications from Google Scholar
+      - name: Fetch publications from INSPIRE-HEP
         continue-on-error: true
-        run: python3 scripts/fetch_scholar.py
+        run: python3 scripts/fetch_publications.py
       - name: Setup Pages
         uses: actions/configure-pages@v5
       - name: Upload artifact
