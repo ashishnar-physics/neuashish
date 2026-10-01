@@ -5,7 +5,12 @@ html{scroll-behavior:smooth}
 body{margin:0;font-family:Inter,system-ui,Arial,sans-serif;line-height:1.65;background:var(--bg);color:var(--fg)}
 a{color:var(--accent)}
 .container{max-width:1000px;margin:auto;padding-left:20px;padding-right:20px}
-.hero{background:linear-gradient(135deg,var(--hero),#123a73);color:#fff}
+.hero{position:relative;color:#fff;background:
+  linear-gradient(100deg,rgba(5,16,38,.92) 0%,rgba(8,27,58,.78) 45%,rgba(8,27,58,.35) 100%),
+  url("https://commons.wikimedia.org/wiki/Special:FilePath/IceCube_Neutrino_Observatory_in_2023_02.jpg?width=1920") center 60%/cover no-repeat,
+  linear-gradient(135deg,var(--hero),#123a73)}
+.photo-credit{position:absolute;right:12px;bottom:8px;font-size:.72rem;color:rgba(255,255,255,.7)}
+.photo-credit a{color:inherit}
 nav{display:flex;align-items:center;gap:20px;padding-top:18px;padding-bottom:18px;position:relative}
 .brand{font-weight:700;font-size:1.2rem;color:#fff;text-decoration:none;margin-right:auto}
 .nav-links{display:flex;gap:20px}
