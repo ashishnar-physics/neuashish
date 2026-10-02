@@ -1,0 +1,16 @@
+[
+ {
+  "src": "images/lom18-half-assembly.jpg",
+  "caption": "Assembly of half LOM18 before testing",
+  "w": 528,
+  "h": 939
+ },
+ {
+  "src": "../assets/lab.jpg",
+  "caption": "LOM assembly at ICEHAP, Chiba, Japan"
+ },
+ {
+  "src": "../assets/icecube.jpg",
+  "caption": "With an IceCube D-Egg optical module"
+ }
+]
