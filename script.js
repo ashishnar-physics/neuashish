@@ -15,7 +15,7 @@ const link = (href, text) => {
   a.href = href; a.target = "_blank"; a.rel = "noopener"; a.textContent = text;
   return a;
 };
-fetch("publications.json")
+if (pubList) fetch("publications.json")
   .then(r => r.json())
   .then(pubs => {
     if (!pubs.length) { pubList.remove(); return; }
