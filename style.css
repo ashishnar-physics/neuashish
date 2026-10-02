@@ -136,3 +136,6 @@ footer{background:var(--hero);border-top:1px solid var(--border);font-family:"Je
 .blog-main>section.container,.blog-main>article.container{background:none;border:0;padding-left:20px;padding-right:20px}
 .blog-main>section.blog-header{padding-bottom:0}
 #post-meta::after{content:none}
+:lang(hi),:lang(hi) h2,:lang(hi) h3{font-family:"Noto Sans Devanagari",Inter,system-ui,sans-serif;letter-spacing:0}
+:lang(hi) p{line-height:1.85}
+.hindi-note{color:var(--accent);font-weight:600;margin-top:24px}
