@@ -26,7 +26,7 @@
     list.append(li);
   }
 
-  const posts = fetch(base + "posts.json").then(r => r.json())
+  const posts = fetch(base + "posts.json", { cache: "no-cache" }).then(r => r.json())
     .then(ps => ps.sort((a, b) => b.date.localeCompare(a.date)));
 
   // Lists: full list on the blog page, latest three on the home page.
@@ -50,7 +50,7 @@
     title.textContent = p.title;
     document.title = `${p.title} | Ashish Narayan`;
     document.getElementById("post-meta").textContent = [fmtDate(p.date), ...(p.tags || [])].join(" · ");
-    return fetch(`${base}posts/${encodeURIComponent(p.slug)}.md`).then(r => r.ok ? r.text() : Promise.reject());
+    return fetch(`${base}posts/${encodeURIComponent(p.slug)}.md`, { cache: "no-cache" }).then(r => r.ok ? r.text() : Promise.reject());
   }).then(md => {
     body.innerHTML = window.marked ? marked.parse(md) : "";
     if (!window.marked) { const pre = document.createElement("pre"); pre.textContent = md; body.append(pre); }
