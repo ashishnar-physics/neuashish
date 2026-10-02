@@ -1,5 +1,11 @@
 [
  {
+  "src": "images/ml4hep-tutorial-tifr.jpg",
+  "caption": "Tutorial session on Machine Learning in Neutrino Telescopes at ML4HEP (Machine Learning School), TIFR, Mumbai",
+  "w": 1280,
+  "h": 960
+ },
+ {
   "src": "images/asi-2026-poster.jpg",
   "caption": "Presenting my work at ASI 2026",
   "w": 960,
