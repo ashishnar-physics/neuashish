@@ -1,0 +1,28 @@
+[
+ {
+  "src": "images/asi-2026-poster.jpg",
+  "caption": "Presenting my work at ASI 2026",
+  "w": 960,
+  "h": 1280
+ },
+ {
+  "src": "images/ml4hep-2023-icts.jpg",
+  "caption": "Presenting in ML for High Energy Physics School at ICTS TIFR Bengaluru in 2023",
+  "w": 1600,
+  "h": 1197
+ },
+ {
+  "src": "images/lom18-half-assembly.jpg",
+  "caption": "Assembly of half LOM18 before testing",
+  "w": 528,
+  "h": 939
+ },
+ {
+  "src": "../assets/lab.jpg",
+  "caption": "LOM assembly at ICEHAP, Chiba, Japan"
+ },
+ {
+  "src": "../assets/icecube.jpg",
+  "caption": "With an IceCube D-Egg optical module"
+ }
+]
