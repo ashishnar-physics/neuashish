@@ -7,9 +7,10 @@
     const li = document.createElement("li");
     const a = document.createElement("a");
     a.href = href; a.className = "blog-card";
+    a.lang = p.lang || "en";
     const meta = document.createElement("span");
     meta.className = "blog-meta";
-    meta.textContent = [fmtDate(p.date), ...(p.tags || [])].join(" · ");
+    meta.textContent = [fmtDate(p.date), LANG_LABEL[p.lang || "en"], ...(p.tags || [])].join(" · ");
     const h = document.createElement("h3");
     h.textContent = p.title;
     const sum = document.createElement("p");
@@ -18,6 +19,8 @@
     li.append(a);
     return li;
   }
+
+  const LANG_LABEL = { en: "English", hi: "हिंदी" };
 
   function emptyNote(list) {
     const li = document.createElement("li");
@@ -29,15 +32,32 @@
   const posts = fetch(base + "posts.json").then(r => r.json())
     .then(ps => ps.sort((a, b) => b.date.localeCompare(a.date)));
 
-  // Lists: full list on the blog page, latest three on the home page.
-  [["blog-all", Infinity, "post.html?p="], ["blog-latest", 3, "blog/post.html?p="]].forEach(([id, n, prefix]) => {
-    const list = document.getElementById(id);
-    if (!list) return;
-    posts.then(ps => {
-      if (!ps.length) return emptyNote(list);
-      ps.slice(0, n).forEach(p => list.append(card(p, prefix + encodeURIComponent(p.slug))));
-    }).catch(() => emptyNote(list));
-  });
+  // Home page: latest three posts in any language.
+  const latest = document.getElementById("blog-latest");
+  if (latest) posts.then(ps => {
+    if (!ps.length) return emptyNote(latest);
+    ps.slice(0, 3).forEach(p => latest.append(card(p, "blog/post.html?p=" + encodeURIComponent(p.slug))));
+  }).catch(() => emptyNote(latest));
+
+  // Blog page: English / Hindi tabs (?lang=hi), English by default.
+  const all = document.getElementById("blog-all");
+  if (all) {
+    const tabs = [...document.querySelectorAll(".lang-tabs button")];
+    const show = lang => {
+      tabs.forEach(t => t.setAttribute("aria-selected", t.dataset.lang === lang));
+      const url = new URL(location.href);
+      if (lang === "en") url.searchParams.delete("lang"); else url.searchParams.set("lang", lang);
+      history.replaceState(null, "", url);
+      posts.then(ps => {
+        all.innerHTML = "";
+        const mine = ps.filter(p => (p.lang || "en") === lang);
+        if (!mine.length) return emptyNote(all);
+        mine.forEach(p => all.append(card(p, "post.html?p=" + encodeURIComponent(p.slug))));
+      }).catch(() => { all.innerHTML = ""; emptyNote(all); });
+    };
+    tabs.forEach(t => t.addEventListener("click", () => show(t.dataset.lang)));
+    show(new URLSearchParams(location.search).get("lang") === "hi" ? "hi" : "en");
+  }
 
   // Single post page.
   const body = document.getElementById("post-body");
@@ -47,9 +67,11 @@
   posts.then(ps => {
     const p = ps.find(x => x.slug === slug);
     if (!p) throw new Error("not found");
+    document.querySelector(".post").lang = p.lang || "en";
+    if (p.lang === "hi") Object.assign(document.querySelector(".post .back"), { href: "./?lang=hi", textContent: "← सभी लेख" });
     title.textContent = p.title;
     document.title = `${p.title} | Ashish Narayan`;
-    document.getElementById("post-meta").textContent = [fmtDate(p.date), ...(p.tags || [])].join(" · ");
+    document.getElementById("post-meta").textContent = [fmtDate(p.date), LANG_LABEL[p.lang || "en"], ...(p.tags || [])].join(" · ");
     return fetch(`${base}posts/${encodeURIComponent(p.slug)}.md`).then(r => r.ok ? r.text() : Promise.reject());
   }).then(md => {
     body.innerHTML = window.marked ? marked.parse(md) : "";
