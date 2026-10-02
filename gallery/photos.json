@@ -1,5 +1,11 @@
 [
  {
+  "src": "images/asi-2026-poster.jpg",
+  "caption": "Presenting my work at ASI 2026",
+  "w": 960,
+  "h": 1280
+ },
+ {
   "src": "images/ml4hep-2023-icts.jpg",
   "caption": "Presenting in ML for High Energy Physics School at ICTS TIFR Bengaluru in 2023",
   "w": 1600,
