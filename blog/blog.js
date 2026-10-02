@@ -30,7 +30,8 @@
   }
 
   const posts = fetch(base + "posts.json").then(r => r.json())
-    .then(ps => ps.sort((a, b) => b.date.localeCompare(a.date)));
+    // Newest first; posts with the same date keep reverse file order (last added first).
+    .then(ps => ps.map((p, i) => ({ ...p, i })).sort((a, b) => b.date.localeCompare(a.date) || b.i - a.i));
 
   // Home page: latest three posts in any language.
   const latest = document.getElementById("blog-latest");
