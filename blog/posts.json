@@ -21,5 +21,16 @@
    "न्यूट्रिनो",
    "भौतिकी"
   ]
+ },
+ {
+  "slug": "dark-matter",
+  "lang": "hi",
+  "title": "Dark Matter — ब्रह्मांड का अदृश्य हिस्सा",
+  "date": "2026-10-02",
+  "summary": "ब्रह्मांड का लगभग 85% matter दिखता ही नहीं — फिर भी उसकी gravity हर galaxy को थामे रखती है।",
+  "tags": [
+   "Dark matter",
+   "Cosmology"
+  ]
  }
 ]
