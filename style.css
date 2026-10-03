@@ -170,3 +170,8 @@ a.tile{cursor:pointer}
   .nav-links.open{display:flex}
   .nav-links a{padding:12px 20px;border-top:1px solid rgba(255,255,255,.1)}
 }
+/* Social icons (hero) */
+.socials{display:flex;gap:12px;margin-top:22px}
+.social{display:inline-flex;align-items:center;justify-content:center;width:46px;height:46px;border-radius:50%;border:1px solid var(--border);background:rgba(3,8,18,.55);color:var(--accent);backdrop-filter:blur(6px);transition:transform .2s,box-shadow .2s,border-color .2s}
+.social svg{width:22px;height:22px}
+.social:hover,.social:focus-visible{transform:translateY(-3px);border-color:var(--accent);box-shadow:var(--glow)}
