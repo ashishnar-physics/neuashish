@@ -23,6 +23,10 @@
   "w": 528,
   "h": 939
  },
+  {
+  "src": "images/caen1742.jpg",
+  "caption": "Setting up trigger for experiment using VME(CAEN1742)"
+ },
  {
   "src": "../assets/lab.jpg",
   "caption": "LOM assembly at ICEHAP, Chiba, Japan"
