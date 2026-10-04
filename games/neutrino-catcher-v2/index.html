@@ -28,7 +28,14 @@
   small { color:var(--dim); }
   .back { position:fixed; top:10px; left:12px; color:var(--dim); text-decoration:none; font-size:13px; z-index:2; }
   .back:hover { color:var(--fg); }
-  label { cursor:pointer; } .panel h3 { margin:14px 0 4px; font-size:15px; }
+  label { cursor:pointer; }
+  .panel { max-height:calc(100vh - 32px); overflow-y:auto; }
+  .panel table { width:100%; border-collapse:collapse; font-size:13px; font-variant-numeric:tabular-nums; }
+  .panel th, .panel td { text-align:left; padding:3px 6px; border-bottom:1px solid #23284a; }
+  .tabs { display:flex; gap:6px; flex-wrap:wrap; margin-bottom:6px; }
+  .tab { padding:3px 10px; font-size:12px; border:1px solid #2b3170; }
+  .tab.on { background:#2b3170; }
+  #pname { font:inherit; padding:8px; border-radius:8px; border:1px solid #2b3170; background:#05060f; color:var(--fg); } .panel h3 { margin:14px 0 4px; font-size:15px; }
 </style>
 </head>
 <body>
@@ -37,13 +44,12 @@
 <div id="hud">
   <span>Target: <b id="tgt">–</b></span>
   <span>Score: <b id="score">0</b></span>
-  <span>Lives: <b id="lives">10</b></span>
   <span>Level: <b id="level">1</b></span>
   <span>Time: <b id="time">–</b></span>
-  <span>Depth: <b id="depth">–</b></span>
+  <span>Thickness: <b id="depth">–</b></span>
 </div>
 <canvas id="c" width="720" height="560"></canvas>
-<p><small>← → / A D or mouse/touch to move · ↑ ↓ depth · P to pause</small></p>
+<p><small>← → / A D or mouse/touch to move · ↓ grow detector · ↑ shrink · P to pause · M mute</small></p>
 
 <div id="overlay"><div class="panel" id="panel"></div></div>
 
@@ -87,16 +93,20 @@ const FL = [
 ];
 const cv = document.getElementById('c'), ctx = cv.getContext('2d');
 const W = cv.width, H = cv.height, DET_W = 110, DET_H = 18;
-const DEPTH_MIN = 220, DEPTH_MAX = H - 30;   // detector depth limits (= baseline L at detection)
-const XSEC = 650;  // interaction length scale: P(detect) = 1 − exp(−E·depth/XSEC); low E needs more depth
+// The detector sits on the floor and grows taller (thicker target) instead of moving down.
+const FLOOR = H - 22, LEN_MIN = DET_H, LEN_MAX = 300;
+// Interaction length: chance to interact while crossing thickness l is 1 − exp(−E·l/XSEC),
+// so low-energy neutrinos need a thicker detector.
+const XSEC = 260;
 const $ = id => document.getElementById(id);
 
-let duration, timeLeft, source, nus, parts, det, score, lives, level, spawnT, running, paused, last, keys = {}, caught, flash;
+let duration, timeLeft, source, nus, parts, det, score, level, spawnT, running, paused, last, keys = {}, caught, flash;
 
 function reset(src) {
+  readSettings();
   duration = readDuration(); if (!duration) return; timeLeft = duration;
-  source = src; nus = []; parts = []; score = 0; lives = 10; level = 1; spawnT = 0; caught = 0; flash = null;
-  det = { x: W/2, vx: 0, y: DEPTH_MAX - 60 };
+  source = src; nus = []; parts = []; score = 0; level = 1; spawnT = 0; caught = 0; flash = null;
+  det = { x: W/2, vx: 0, len: LEN_MIN, get y() { return FLOOR - this.len; } };
   running = true; paused = false;
   $('tgt').textContent = FL[src].name; $('tgt').style.color = FL[src].col;
   updHud(); $('overlay').style.display = 'none';
@@ -126,8 +136,8 @@ function burst(x, y, col, k = 18) {
 }
 
 function updHud() {
-  $('score').textContent = score; $('lives').textContent = lives; $('level').textContent = level;
-  $('depth').textContent = Math.round(det.y);
+  $('score').textContent = score; $('level').textContent = level;
+  $('depth').textContent = Math.round(det.len);
   const t = Math.ceil(timeLeft); $('time').textContent = Math.floor(t/60) + ':' + String(t%60).padStart(2,'0');
 }
 
@@ -141,9 +151,11 @@ function step(dt) {
   if (pointerX != null) { det.x += (pointerX - det.x) * Math.min(1, dt*14); det.vx = 0; }
   det.x = Math.max(DET_W/2, Math.min(W - DET_W/2, det.x + det.vx*dt));
 
-  if (keys.up)   det.y -= 220*dt;
-  if (keys.down) det.y += 220*dt;
-  det.y = Math.max(DEPTH_MIN, Math.min(DEPTH_MAX, det.y));
+  // ↓ held: sink deeper. Released: spring back up at the chosen sensitivity; ↑ speeds the return.
+  // ↓ held: detector grows taller. Released: shrinks back at the chosen sensitivity; ↑ shrinks faster.
+  if (keys.down) det.len += 240*dt;
+  else det.len -= (keys.up ? 3.5 : 1) * RETURN_SPEED[sensitivity] * dt;
+  det.len = Math.max(LEN_MIN, Math.min(LEN_MAX, det.len));
   timeLeft -= dt; updHud();
   if (timeLeft <= 0) { timeLeft = 0; updHud(); return gameOver(true); }
 
@@ -154,22 +166,25 @@ function step(dt) {
     const n = nus[i];
     const dy = n.v * dt; n.y += dy; n.L += dy;
     n.trail.push([n.x, n.y, flavourAt(n).f]); if (n.trail.length > 14) n.trail.shift();
-    const hit = n.y >= det.y - 6 && n.y <= det.y + DET_H && Math.abs(n.x - det.x) <= DET_W/2 + 6;
-    if (hit && !n.passed && Math.random() > 1 - Math.exp(-n.E * det.y / XSEC)) {
-      n.passed = true;   // didn't interact: passes straight through
+    const inside = n.y >= det.y && n.y <= FLOOR && Math.abs(n.x - det.x) <= DET_W/2 + 6;
+    if (inside) n.entered = true;
+    // interaction chance for the slice dy crossed this frame inside the detector volume
+    const interacts = inside && !n.passed && Math.random() < 1 - Math.exp(-n.E * dy / XSEC);
+    if (n.entered && !n.passed && n.y > FLOOR) {
+      n.passed = true;   // crossed the whole detector without interacting
+      SFX.pass();
       flash = { col: '#8a90b0', t: 0, txt: 'passed through', x: n.x };
-    } else if (hit && !n.passed) {
+    } else if (interacts) {
       const { f } = flavourAt(n);
       if (f === source) {
-        const pts = Math.round(10 * n.E); score += pts; caught++;
-        burst(n.x, det.y, FL[f].col); flash = { col: FL[f].col, t: 0.15, txt: '+' + pts, x: n.x };
-        if (caught % 12 === 0) level++;
+        const pts = Math.round(10 * n.E); score += pts; caught++; SFX.catch(f, n.E);
+        burst(n.x, n.y, FL[f].col); flash = { col: FL[f].col, t: 0.15, txt: '+' + pts, x: n.x };
+        if (caught % 12 === 0) { level++; SFX.levelUp(); }
       } else {
-        lives--; burst(n.x, det.y, '#ffffff', 26);
-        flash = { col: '#ff3030', t: 0.3, txt: FL[f].name + '  −1 ♥', x: n.x };
+        score -= WRONG_PENALTY; SFX.wrong(); burst(n.x, n.y, '#ffffff', 26);
+        flash = { col: '#ff3030', t: 0.3, txt: FL[f].name + '  −' + WRONG_PENALTY, x: n.x };
       }
       nus.splice(i, 1); updHud();
-      if (lives <= 0) return gameOver();
     } else if (n.y > H + 10) nus.splice(i, 1);
   }
   for (let i = parts.length - 1; i >= 0; i--) {
@@ -214,17 +229,18 @@ function draw() {
   ctx.globalAlpha = 1;
 
   // detector
-  const g = ctx.createLinearGradient(0, det.y, 0, det.y + DET_H);
-  g.addColorStop(0, FL[source].col); g.addColorStop(1, '#111');
+  const g = ctx.createLinearGradient(0, det.y, 0, FLOOR);
+  g.addColorStop(0, FL[source].col); g.addColorStop(Math.min(1, DET_H / det.len), FL[source].col + '66'); g.addColorStop(1, '#111a');
   ctx.fillStyle = g; ctx.shadowColor = FL[source].col; ctx.shadowBlur = 16;
-  ctx.fillRect(det.x - DET_W/2, det.y, DET_W, DET_H); ctx.shadowBlur = 0;
+  ctx.fillRect(det.x - DET_W/2, det.y, DET_W, det.len); ctx.shadowBlur = 0;
+  ctx.strokeStyle = FL[source].col; ctx.lineWidth = 1; ctx.strokeRect(det.x - DET_W/2 + .5, det.y + .5, DET_W - 1, det.len - 1);
   ctx.fillStyle = '#000'; ctx.font = 'bold 12px system-ui'; ctx.textAlign = 'center';
   ctx.fillText('detect ' + FL[source].name, det.x, det.y + 13);
   ctx.fillStyle = '#8a90b0'; ctx.font = '11px system-ui';
-  ctx.fillText('depth ' + Math.round(det.y) + '  ·  P(det | E=1) ' + Math.round(100*(1-Math.exp(-det.y/XSEC))) + '%', det.x, det.y + DET_H + 13);
+  ctx.fillText('thickness ' + Math.round(det.len) + '  ·  P(det | E=1) ' + Math.round(100*(1-Math.exp(-det.len/XSEC))) + '%', det.x, FLOOR + 15);
   ctx.textAlign = 'left';
   ctx.strokeStyle = '#23284a'; ctx.setLineDash([4,6]); ctx.beginPath();
-  ctx.moveTo(0, DEPTH_MIN); ctx.lineTo(W, DEPTH_MIN); ctx.moveTo(0, DEPTH_MAX + DET_H); ctx.lineTo(W, DEPTH_MAX + DET_H); ctx.stroke(); ctx.setLineDash([]);
+  ctx.moveTo(0, FLOOR - LEN_MAX); ctx.lineTo(W, FLOOR - LEN_MAX); ctx.moveTo(0, FLOOR); ctx.lineTo(W, FLOOR); ctx.stroke(); ctx.setLineDash([]);
 
   if (flash) {
     if (flash.t > 0) { ctx.fillStyle = flash.col; ctx.globalAlpha = 0.18; ctx.fillRect(0,0,W,H); ctx.globalAlpha = 1; }
@@ -246,13 +262,75 @@ function loop(t) {
   requestAnimationFrame(loop);
 }
 
+// ---------- Sound (Web Audio, synthesised — no files) ----------
+let actx = null, soundOn = true;
+function audio() {
+  if (!actx) { try { actx = new (window.AudioContext || window.webkitAudioContext)(); } catch { return null; } }
+  if (actx.state === 'suspended') actx.resume();
+  return actx;
+}
+function tone(freq, t0, dur, { type = 'sine', vol = 0.18, slideTo = null } = {}) {
+  const a = audio(); if (!a || !soundOn) return;
+  const o = a.createOscillator(), g = a.createGain(), t = a.currentTime + t0;
+  o.type = type; o.frequency.setValueAtTime(freq, t);
+  if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, t + dur);
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.01);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(g).connect(a.destination); o.start(t); o.stop(t + dur + 0.02);
+}
+const SFX = {
+  // bright two-note chime; each flavour has its own key, higher energy → higher pitch
+  catch(f, E) { const base = [523, 587, 659][f] * (0.85 + E * 0.12);
+                tone(base, 0, 0.12, { type:'triangle' }); tone(base * 1.5, 0.07, 0.22, { type:'triangle', vol:0.14 }); },
+  wrong()     { tone(180, 0, 0.28, { type:'sawtooth', vol:0.12, slideTo:70 }); tone(120, 0, 0.3, { type:'square', vol:0.06 }); },
+  pass()      { tone(900, 0, 0.15, { vol:0.05, slideTo:300 }); },
+  levelUp()   { [523, 659, 784, 1046].forEach((f, i) => tone(f, i * 0.07, 0.15, { type:'triangle', vol:0.12 })); },
+  timeUp()    { [784, 659, 523, 392].forEach((f, i) => tone(f, i * 0.16, 0.3, { type:'triangle', vol:0.15 })); },
+};
+
 function gameOver(timeUp) {
-  running = false; draw();
-  showPanel(`<h2>${timeUp ? 'Time up!' : 'Out of lives!'}</h2>
-    <p>Final score: <b>${score}</b> · ${caught} ${FL[source].name} detected · reached level ${level}</p>`);
+  running = false; draw(); SFX.timeUp();
+  const runLabel = durLabel(duration);
+  const qualifies = topFor(runLabel).length < 10 || score > topFor(runLabel).at(-1).score;
+  showPanel(`<h2>Time up!</h2>
+    <p>Final score: <b>${score}</b> · ${caught} ${FL[source].name} detected · reached level ${level}</p>
+    ${qualifies ? `<div class="btns" id="saveRow"><input id="pname" maxlength="16" placeholder="Your name"
+       value="${esc(lastName)}"> <button onclick="saveScore()">Save to leaderboard</button></div>` : ''}`);
+  pending = { score, flavour: FL[source].name, run: runLabel, caught, date: new Date().toISOString().slice(0,10) };
 }
 
+// ---------- Leaderboard (stored in this browser) ----------
+const LB_KEY = 'neutrino-catcher-v2-scores';
+let pending = null, lastName = '', lbFilter = null;
+const esc = t => String(t).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const durLabel = sec => sec % 60 === 0 ? (sec/60) + ' min' : (sec/60).toFixed(1) + ' min';
+let memLB = [];   // fallback when browser storage is unavailable
+function loadLB() { try { return JSON.parse(localStorage.getItem(LB_KEY)) || []; } catch { return memLB.slice(); } }
+function topFor(run) { return loadLB().filter(e => e.run === run).sort((a,b) => b.score - a.score).slice(0, 10); }
+function saveScore() {
+  if (!pending) return;
+  lastName = ($('pname').value.trim() || 'Anonymous').slice(0, 16);
+  const all = loadLB(); all.push({ ...pending, name: lastName });
+  memLB = all; try { localStorage.setItem(LB_KEY, JSON.stringify(all)); } catch {}
+  lbFilter = pending.run; pending = null;
+  $('saveRow').innerHTML = '<small>Saved ✓</small>'; renderLB();
+}
+function renderLB() {
+  const runs = [...new Set(loadLB().map(e => e.run))].sort((a,b) => parseFloat(a) - parseFloat(b));
+  const box = $('lb'); if (!box) return;
+  if (!runs.length) { box.innerHTML = '<small>No scores yet — be the first!</small>'; return; }
+  if (!runs.includes(lbFilter)) lbFilter = runs.includes(durLabel(durationGuess())) ? durLabel(durationGuess()) : runs[0];
+  box.innerHTML = `<div class="tabs">${runs.map(r => `<button class="tab ${r===lbFilter?'on':''}" onclick="lbFilter='${r}';renderLB()">${r}</button>`).join('')}</div>
+    <table><tr><th>#</th><th>Name</th><th>Score</th><th>ν</th><th>Date</th></tr>
+    ${topFor(lbFilter).map((e,i) => `<tr><td>${i+1}</td><td>${esc(e.name)}</td><td>${e.score}</td><td>${esc(e.flavour)}</td><td>${e.date}</td></tr>`).join('')}</table>
+    <button class="tab" style="margin-top:8px" onclick="if(confirm('Clear all saved scores?')){memLB=[];try{localStorage.removeItem(LB_KEY)}catch{};renderLB()}">Clear</button>`;
+}
+function durationGuess() { return durChoice === 'custom' ? customMin * 60 : durChoice; }
+
 let durChoice = 60, customMin = 3;
+const WRONG_PENALTY = 15;
+const RETURN_SPEED = { 1: 40, 2: 80, 3: 140, 4: 220, 5: 340 };   // px/s the detector rises when ↓ is released
+let sensitivity = 3;
 const sel = v => durChoice === v ? 'checked' : '';
 function readDuration() {
   const c = document.querySelector('input[name=dur]:checked'); if (!c) return 60;
@@ -261,6 +339,7 @@ function readDuration() {
   if (!(m > 0 && m <= 60)) { alert('Enter a custom time between 0.5 and 60 minutes'); return 0; }
   durChoice = 'custom'; customMin = m; return m * 60;
 }
+function readSettings() { sensitivity = +$('sens').value; soundOn = $('snd').checked; audio(); }
 function showPanel(extra = '') {
   $('panel').innerHTML = extra + `
     <h2 style="margin-top:${extra ? 16 : 0}px">Choose your source flavour</h2>
@@ -268,9 +347,9 @@ function showPanel(extra = '') {
        <b>oscillate</b> — the chance of each flavour depends on <i>sin²(1.27 Δm² L / E)</i>.</p>
     <ul>
       <li>Catch neutrinos that are <b>still your source flavour</b> when they reach the detector → points (more for high energy).</li>
-      <li>Catch an <b>oscillated</b> one → lose a life. You have 10.</li>
+      <li>Catch an <b>oscillated</b> one → −${WRONG_PENALTY} points. No lives: just beat the clock.</li>
       <li>Big, bright neutrinos are <b>high energy</b>: they fall faster and oscillate over longer distances.</li>
-      <li><b>↑ / ↓</b> changes detector depth. Deeper = longer baseline L (more oscillation) but a higher chance to interact: low-energy neutrinos often pass straight through a shallow detector.</li>
+      <li>Hold <b>↓</b> to make the detector <b>taller</b> (it grows up from the floor); release it and it shrinks back at the sensitivity below (hold <b>↑</b> to shrink faster). A thicker detector gives neutrinos more material to interact in, so low-energy ones that would slip through a thin detector get caught — but it also catches them earlier and over a wider range of distances L, so the flavour you see can differ.</li>
       <li>The ring around each neutrino shows its current flavour probabilities; its core colour is the dominant flavour.</li>
     </ul>
     <h3>Run time</h3>
@@ -281,14 +360,22 @@ function showPanel(extra = '') {
       <label><input type="radio" name="dur" value="custom" ${sel('custom')}> Custom
         <input id="customMin" type="number" min="0.5" max="60" step="0.5" value="${customMin}" style="width:64px"> min</label>
     </div>
+    <h3>Settings</h3>
+    <label><input id="snd" type="checkbox" ${soundOn ? 'checked' : ''}> Sound effects</label><br>
+    <label>Detector shrink-back sensitivity:
+      <input id="sens" type="range" min="1" max="5" step="1" value="${sensitivity}"
+             oninput="$('sensv').textContent=['','Very slow','Slow','Medium','Fast','Very fast'][this.value]">
+      <b id="sensv">${['','Very slow','Slow','Medium','Fast','Very fast'][sensitivity]}</b></label>
     <h3>Source flavour</h3>
     <div class="btns">
       <button class="e" onclick="reset(0)">νₑ electron</button>
       <button class="mu" onclick="reset(1)">ν_μ muon</button>
       <button class="tau" onclick="reset(2)">ν_τ tau</button>
     </div>
-    <p><small>Mixing angles are exaggerated for gameplay (θ₁₂=40°, θ₁₃=30°, θ₂₃=45°).</small></p>`;
-  $('overlay').style.display = 'flex';
+    <h3>🏆 High scores</h3>
+    <div id="lb"></div>
+    <p><small>Mixing angles are exaggerated for gameplay (θ₁₂=40°, θ₁₃=30°, θ₂₃=45°). Scores are saved in this browser.</small></p>`;
+  $('overlay').style.display = 'flex'; renderLB();
 }
 
 // ---------- Input ----------
@@ -297,6 +384,7 @@ addEventListener('keydown', e => {
   if (['ArrowRight','d','D'].includes(e.key)) { keys.right = true; pointerX = null; }
   if (e.key === 'ArrowUp')   { keys.up = true; e.preventDefault(); }
   if (e.key === 'ArrowDown') { keys.down = true; e.preventDefault(); }
+  if (e.key === 'm' || e.key === 'M') soundOn = !soundOn;
   if ((e.key === 'p' || e.key === 'P') && running) paused = !paused;
 });
 addEventListener('keyup', e => {

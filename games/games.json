@@ -3,11 +3,12 @@
   "slug": "neutrino-catcher-v2",
   "title": "Neutrino Catcher v2",
   "icon": "ν²",
-  "summary": "The sequel: move your detector deeper or shallower to trade oscillation baseline against interaction probability, and race the clock with timed runs.",
+  "summary": "The sequel: grow your detector thicker to catch low-energy neutrinos, beat the clock in timed runs, and chase the high-score table — now with sound effects.",
   "tags": [
    "Neutrino oscillations",
-   "Detector depth",
-   "Timed"
+   "Detector thickness",
+   "Timed",
+   "High scores"
   ]
  },
  {
