@@ -1,0 +1,12 @@
+[
+ {
+  "slug": "neutrino-catcher",
+  "title": "Neutrino Catcher",
+  "icon": "ν",
+  "summary": "Catch neutrinos before they oscillate! Pick a source flavour and keep only the ones that are still that flavour when they hit your detector.",
+  "tags": [
+   "Neutrino oscillations",
+   "Arcade"
+  ]
+ }
+]
