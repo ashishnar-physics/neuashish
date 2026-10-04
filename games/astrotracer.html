@@ -1,0 +1,232 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Astrotracer</title>
+<style>
+  :root { --bg:#03040a; --fg:#e6ecff; --accent:#5ad1ff; --gold:#ffd166; --red:#ff5d73; --panel:rgba(10,16,32,.78); }
+  html,body { margin:0; height:100%; background:var(--bg); color:var(--fg); font-family:system-ui,-apple-system,Segoe UI,sans-serif; overflow:hidden; touch-action:none; user-select:none; -webkit-user-select:none; }
+  canvas { display:block; width:100vw; height:100vh; cursor:none; }
+  #hud { position:fixed; top:10px; left:10px; right:10px; display:flex; justify-content:space-between; gap:8px; pointer-events:none; flex-wrap:wrap; }
+  .box { background:var(--panel); border:1px solid #223; border-radius:10px; padding:8px 12px; font-size:14px; line-height:1.4; }
+  h1 { margin:0; font-size:18px; letter-spacing:2px; color:var(--accent); }
+  #ctrl { position:fixed; right:14px; bottom:14px; display:flex; flex-direction:column; gap:8px; }
+  button { width:52px; height:52px; border-radius:50%; border:1px solid #345; background:var(--panel); color:var(--fg); font-size:26px; cursor:pointer; }
+  button:active { background:#1b2a4a; }
+  #log { position:fixed; left:14px; bottom:14px; max-width:60vw; pointer-events:none; font-size:13px; }
+  #log div { background:var(--panel); border-radius:8px; padding:4px 10px; margin-top:4px; animation:fade 4s forwards; }
+  @keyframes fade { 0%,75%{opacity:1} 100%{opacity:0} }
+  #overlay { position:fixed; inset:0; display:flex; align-items:center; justify-content:center; background:rgba(0,0,0,.6); padding:16px; }
+  #overlay .card { background:#0a1020; border:1px solid #2a3a60; border-radius:14px; padding:22px; max-width:440px; text-align:center; }
+  #overlay h2 { color:var(--accent); letter-spacing:3px; margin-top:0; }
+  #overlay p { font-size:14px; line-height:1.5; color:#bcc6e6; text-align:left; }
+  #start { width:auto; height:auto; border-radius:10px; padding:10px 26px; font-size:17px; background:var(--accent); color:#001; border:none; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="hud">
+  <div class="box"><h1>ASTROTRACER</h1><span id="pos">RA —</span></div>
+  <div class="box" style="text-align:right">
+    Steady: <b id="sc">0</b>/4 &nbsp; Transients: <b id="tc">0</b>/<span id="tt">0</span><br>
+    FoV radius: <b id="fov">3.0</b>° &nbsp; Time: <b id="time">0</b>s
+  </div>
+</div>
+<div id="ctrl"><button id="plus" aria-label="Increase FoV">+</button><button id="minus" aria-label="Decrease FoV">−</button></div>
+<div id="log"></div>
+<div id="overlay"><div class="card">
+  <h2 id="otitle">ASTROTRACER</h2>
+  <p id="otext">Your telescope surveys a patch of sky hiding <b>4 steady sources</b>. They're invisible until you detect them. Keep one inside your field of view for <b>5 seconds</b> to discover it. The signal meter tells you when something's in view.<br><br>
+  <b>Transients</b> flash somewhere in the sky for only <b>2 seconds</b>. Get one inside your field of view for <b>1 second</b> to catch it.<br><br>
+  Find all 4 steady sources and catch at least one transient to win.<br><br>
+  🖱 Move the mouse to point. <b>+ / −</b> (keys, buttons or scroll wheel) change the FoV radius from 1° to 5°.<br>
+  📱 Drag to point, pinch to zoom the FoV.</p>
+  <button id="start">Start observing</button>
+</div></div>
+<script>
+const cv = document.getElementById('c'), cx = cv.getContext('2d');
+const $ = id => document.getElementById(id);
+let W, H, PPD, dpr;               // PPD = pixels per degree
+const SKY_W = 40, SKY_H = 26;     // sky patch, degrees
+function resize() {
+  dpr = window.devicePixelRatio || 1;
+  W = innerWidth; H = innerHeight;
+  cv.width = W * dpr; cv.height = H * dpr;
+  cx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  PPD = Math.min(W / SKY_W, H / SKY_H);
+}
+addEventListener('resize', resize); resize();
+const toPx = (x, y) => [W / 2 + (x - SKY_W / 2) * PPD, H / 2 + (y - SKY_H / 2) * PPD];
+const toDeg = (px, py) => [(px - W / 2) / PPD + SKY_W / 2, (py - H / 2) / PPD + SKY_H / 2];
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+
+// background stars (decor only)
+const stars = Array.from({ length: 450 }, () => ({ x: Math.random() * SKY_W, y: Math.random() * SKY_H, m: Math.random() ** 3, t: Math.random() * 6 }));
+
+let state, running = false;
+function newGame() {
+  const steady = [];
+  while (steady.length < 4) {
+    const s = { x: 3 + Math.random() * (SKY_W - 6), y: 3 + Math.random() * (SKY_H - 6), dwell: 0, found: false };
+    if (steady.every(o => Math.hypot(o.x - s.x, o.y - s.y) > 8)) steady.push(s);
+  }
+  state = { steady, transients: [], tel: { x: SKY_W / 2, y: SKY_H / 2 }, fov: 3, t: 0, nextT: 3 + Math.random() * 3, caughtT: 0, totalT: 0, flashes: [] };
+}
+newGame();
+
+function log(msg, color) {
+  const d = document.createElement('div'); d.innerHTML = msg; if (color) d.style.color = color;
+  $('log').appendChild(d); setTimeout(() => d.remove(), 4000);
+}
+function setFov(v) { state.fov = clamp(v, 1, 5); $('fov').textContent = state.fov.toFixed(1); }
+
+// ---- input ----
+cv.addEventListener('mousemove', e => { const [x, y] = toDeg(e.clientX, e.clientY); state.tel.x = clamp(x, 0, SKY_W); state.tel.y = clamp(y, 0, SKY_H); });
+cv.addEventListener('wheel', e => { e.preventDefault(); setFov(state.fov - Math.sign(e.deltaY) * 0.25); }, { passive: false });
+addEventListener('keydown', e => {
+  if (e.key === '+' || e.key === '=') setFov(state.fov + 0.5);
+  if (e.key === '-' || e.key === '_') setFov(state.fov - 0.5);
+});
+$('plus').onclick = () => setFov(state.fov + 0.5);
+$('minus').onclick = () => setFov(state.fov - 0.5);
+
+let pinch = null, drag = null;
+cv.addEventListener('touchstart', e => {
+  e.preventDefault();
+  if (e.touches.length === 2) {
+    const [a, b] = e.touches;
+    pinch = { d: Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY), fov: state.fov }; drag = null;
+  } else if (e.touches.length === 1) {
+    const t = e.touches[0]; drag = { x: t.clientX, y: t.clientY, tx: state.tel.x, ty: state.tel.y };
+  }
+}, { passive: false });
+cv.addEventListener('touchmove', e => {
+  e.preventDefault();
+  if (pinch && e.touches.length === 2) {
+    const [a, b] = e.touches;
+    setFov(pinch.fov * Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY) / pinch.d);
+  } else if (drag && e.touches.length === 1) {
+    const t = e.touches[0];
+    state.tel.x = clamp(drag.tx + (t.clientX - drag.x) / PPD, 0, SKY_W);
+    state.tel.y = clamp(drag.ty + (t.clientY - drag.y) / PPD, 0, SKY_H);
+  }
+}, { passive: false });
+cv.addEventListener('touchend', e => {
+  if (e.touches.length < 2) pinch = null;
+  if (e.touches.length === 1) { const t = e.touches[0]; drag = { x: t.clientX, y: t.clientY, tx: state.tel.x, ty: state.tel.y }; }
+  if (e.touches.length === 0) drag = null;
+});
+
+// ---- game loop ----
+const inFov = s => Math.hypot(s.x - state.tel.x, s.y - state.tel.y) <= state.fov;
+let last = performance.now(), signal = 0;
+function update(dt) {
+  const S = state; S.t += dt;
+  // spawn transients
+  S.nextT -= dt;
+  if (S.nextT <= 0) {
+    S.transients.push({ x: 1 + Math.random() * (SKY_W - 2), y: 1 + Math.random() * (SKY_H - 2), age: 0, dwell: 0, caught: false });
+    S.totalT++; S.nextT = 4 + Math.random() * 5;
+  }
+  let sig = 0;
+  for (const s of S.steady) {
+    if (s.found) continue;
+    if (inFov(s)) {
+      s.dwell += dt; sig = Math.max(sig, s.dwell / 5);
+      if (s.dwell >= 5) { s.found = true; S.flashes.push({ x: s.x, y: s.y, a: 0, c: '#ffd166' }); log('★ Steady source discovered!', '#ffd166'); }
+    } else s.dwell = 0;   // must be continuous
+  }
+  for (const tr of S.transients) {
+    tr.age += dt;
+    if (tr.caught || tr.age > 2) continue;
+    if (inFov(tr)) {
+      tr.dwell += dt; sig = Math.max(sig, tr.dwell);
+      if (tr.dwell >= 1) { tr.caught = true; S.caughtT++; S.flashes.push({ x: tr.x, y: tr.y, a: 0, c: '#ff5d73' }); log('✸ Transient caught!', '#ff5d73'); }
+    } else tr.dwell = 0;
+  }
+  S.transients = S.transients.filter(tr => tr.age < 2.6 || tr.caught && tr.age < 3.5);
+  S.flashes.forEach(f => f.a += dt); S.flashes = S.flashes.filter(f => f.a < 1.5);
+  signal += (sig - signal) * Math.min(1, dt * 8);
+
+  const found = S.steady.filter(s => s.found).length;
+  $('sc').textContent = found; $('tc').textContent = S.caughtT; $('tt').textContent = S.totalT;
+  $('time').textContent = S.t.toFixed(0);
+  $('pos').textContent = `RA ${(S.tel.x * 1).toFixed(1)}°  Dec ${(SKY_H / 2 - S.tel.y).toFixed(1)}°`;
+  if (found === 4 && S.caughtT >= 1) win();
+}
+
+function draw(now) {
+  const S = state;
+  cx.fillStyle = '#03040a'; cx.fillRect(0, 0, W, H);
+  // sky patch border + grid
+  const [x0, y0] = toPx(0, 0);
+  cx.strokeStyle = 'rgba(90,130,200,.12)'; cx.lineWidth = 1;
+  for (let g = 0; g <= SKY_W; g += 5) { const [px] = toPx(g, 0); cx.beginPath(); cx.moveTo(px, y0); cx.lineTo(px, y0 + SKY_H * PPD); cx.stroke(); }
+  for (let g = 0; g <= SKY_H; g += 5) { const [, py] = toPx(0, g); cx.beginPath(); cx.moveTo(x0, py); cx.lineTo(x0 + SKY_W * PPD, py); cx.stroke(); }
+  for (const s of stars) {
+    const [px, py] = toPx(s.x, s.y);
+    cx.globalAlpha = .35 + .5 * s.m + .15 * Math.sin(now / 700 + s.t);
+    cx.fillStyle = '#cfd8ff'; cx.beginPath(); cx.arc(px, py, .5 + s.m * 1.6, 0, 7); cx.fill();
+  }
+  cx.globalAlpha = 1;
+  // discovered steady sources
+  for (const s of S.steady) if (s.found) {
+    const [px, py] = toPx(s.x, s.y);
+    cx.fillStyle = '#ffd166'; cx.shadowColor = '#ffd166'; cx.shadowBlur = 14;
+    cx.beginPath(); cx.arc(px, py, 5, 0, 7); cx.fill(); cx.shadowBlur = 0;
+  }
+  // transients: visible flash while active
+  for (const tr of S.transients) {
+    const [px, py] = toPx(tr.x, tr.y);
+    if (tr.caught) { cx.fillStyle = '#ff5d73'; cx.beginPath(); cx.arc(px, py, 4, 0, 7); cx.fill(); continue; }
+    if (tr.age > 2) continue;
+    const k = 1 - tr.age / 2, r = 6 + 8 * Math.abs(Math.sin(now / 90));
+    cx.strokeStyle = `rgba(255,93,115,${k})`; cx.lineWidth = 2;
+    cx.beginPath(); cx.arc(px, py, r, 0, 7); cx.stroke();
+    cx.fillStyle = `rgba(255,220,230,${k})`; cx.beginPath(); cx.arc(px, py, 3, 0, 7); cx.fill();
+    // remaining-time arc
+    cx.strokeStyle = 'rgba(255,255,255,.6)'; cx.beginPath(); cx.arc(px, py, 20, -Math.PI / 2, -Math.PI / 2 + k * Math.PI * 2); cx.stroke();
+  }
+  for (const f of S.flashes) {
+    const [px, py] = toPx(f.x, f.y);
+    cx.strokeStyle = f.c; cx.globalAlpha = 1 - f.a / 1.5; cx.lineWidth = 2;
+    cx.beginPath(); cx.arc(px, py, 8 + f.a * 50, 0, 7); cx.stroke(); cx.globalAlpha = 1;
+  }
+  // telescope FoV
+  const [tx, ty] = toPx(S.tel.x, S.tel.y), R = S.fov * PPD;
+  const glow = `rgba(90,209,255,${.08 + signal * .25})`;
+  cx.fillStyle = glow; cx.beginPath(); cx.arc(tx, ty, R, 0, 7); cx.fill();
+  cx.strokeStyle = signal > .02 ? '#9ff0ff' : '#5ad1ff'; cx.lineWidth = 2;
+  cx.beginPath(); cx.arc(tx, ty, R, 0, 7); cx.stroke();
+  cx.lineWidth = 1; cx.beginPath();
+  cx.moveTo(tx - R - 8, ty); cx.lineTo(tx - R * .2, ty); cx.moveTo(tx + R * .2, ty); cx.lineTo(tx + R + 8, ty);
+  cx.moveTo(tx, ty - R - 8); cx.lineTo(tx, ty - R * .2); cx.moveTo(tx, ty + R * .2); cx.lineTo(tx, ty + R + 8); cx.stroke();
+  // signal meter
+  if (signal > .01) {
+    cx.strokeStyle = '#ffd166'; cx.lineWidth = 4;
+    cx.beginPath(); cx.arc(tx, ty, R + 6, -Math.PI / 2, -Math.PI / 2 + clamp(signal, 0, 1) * Math.PI * 2); cx.stroke();
+    cx.fillStyle = '#ffd166'; cx.font = '12px system-ui'; cx.textAlign = 'center';
+    cx.fillText('SIGNAL', tx, ty - R - 14);
+  }
+}
+
+function frame(now) {
+  const dt = Math.min(.1, (now - last) / 1000); last = now;
+  if (running) update(dt);
+  draw(now);
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+
+function win() {
+  running = false;
+  $('otitle').textContent = 'SKY MAPPED!';
+  $('otext').innerHTML = `You discovered all 4 steady sources and caught <b>${state.caughtT}</b> of ${state.totalT} transients in <b>${state.t.toFixed(1)} s</b>.`;
+  $('start').textContent = 'Observe again';
+  $('overlay').style.display = 'flex';
+}
+$('start').onclick = () => { newGame(); setFov(3); $('overlay').style.display = 'none'; running = true; last = performance.now(); };
+</script>
+</body>
+</html>
