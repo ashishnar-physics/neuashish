@@ -1,0 +1,317 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Neutrino Catcher v2 | Ashish Narayan</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>ν</text></svg>">
+<style>
+  :root { --bg:#05060f; --fg:#e8ecff; --dim:#8a90b0; --e:#3fa9ff; --mu:#4be38a; --tau:#ff5c8a; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--fg); font-family:system-ui,-apple-system,sans-serif;
+         display:flex; flex-direction:column; align-items:center; min-height:100vh; }
+  h1 { font-size:20px; margin:12px 0 4px; letter-spacing:.5px; }
+  #hud { display:flex; gap:18px; font-size:14px; margin:4px 0 8px; flex-wrap:wrap; justify-content:center; }
+  #hud b { font-variant-numeric:tabular-nums; }
+  canvas { background:radial-gradient(ellipse at top,#121637,#05060f 70%); border:1px solid #23284a;
+           border-radius:8px; max-width:calc(100vw - 32px); touch-action:none; }
+  #overlay { position:fixed; inset:0; display:flex; align-items:center; justify-content:center;
+             background:rgba(3,4,12,.85); }
+  .panel { background:#0d1030; border:1px solid #2b3170; border-radius:12px; padding:24px; max-width:520px;
+           margin:16px; line-height:1.5; font-size:14px; }
+  .panel h2 { margin-top:0; }
+  .btns { display:flex; gap:10px; margin-top:14px; flex-wrap:wrap; }
+  button { font:inherit; font-weight:600; padding:10px 16px; border-radius:8px; border:2px solid; cursor:pointer;
+           background:transparent; color:var(--fg); }
+  .e{color:var(--e)} .mu{color:var(--mu)} .tau{color:var(--tau)}
+  button.e{border-color:var(--e)} button.mu{border-color:var(--mu)} button.tau{border-color:var(--tau)}
+  small { color:var(--dim); }
+  .back { position:fixed; top:10px; left:12px; color:var(--dim); text-decoration:none; font-size:13px; z-index:2; }
+  .back:hover { color:var(--fg); }
+  label { cursor:pointer; } .panel h3 { margin:14px 0 4px; font-size:15px; }
+</style>
+</head>
+<body>
+<a class="back" href="../">← Games</a>
+<h1>Neutrino Catcher <small>v2</small></h1>
+<div id="hud">
+  <span>Target: <b id="tgt">–</b></span>
+  <span>Score: <b id="score">0</b></span>
+  <span>Lives: <b id="lives">10</b></span>
+  <span>Level: <b id="level">1</b></span>
+  <span>Time: <b id="time">–</b></span>
+  <span>Depth: <b id="depth">–</b></span>
+</div>
+<canvas id="c" width="720" height="560"></canvas>
+<p><small>← → / A D or mouse/touch to move · ↑ ↓ depth · P to pause</small></p>
+
+<div id="overlay"><div class="panel" id="panel"></div></div>
+
+<script>
+// ---------- Physics: 3-flavour vacuum oscillation ----------
+// Mixing angles are exaggerated vs. nature (θ13 ≈ 8.6° in reality) so every flavour visibly appears.
+const deg = Math.PI / 180;
+const th12 = 40*deg, th13 = 30*deg, th23 = 45*deg;
+const s12=Math.sin(th12), c12=Math.cos(th12), s13=Math.sin(th13), c13=Math.cos(th13),
+      s23=Math.sin(th23), c23=Math.cos(th23);
+// PMNS (δ_CP = 0), rows = flavour (e, μ, τ), cols = mass state (1,2,3)
+const U = [
+  [ c12*c13,               s12*c13,               s13     ],
+  [-s12*c23 - c12*s23*s13, c12*c23 - s12*s23*s13, s23*c13 ],
+  [ s12*s23 - c12*c23*s13,-c12*s23 - s12*c23*s13, c23*c13 ],
+];
+// Scaled Δm² (game units) — two scales like solar & atmospheric, ratio kept modest for playability.
+const dm2 = { 21: 1.0, 31: 3.1, 32: 2.1 };
+const K = 0.0105; // converts (Δm² · L[px] / E) into phase, i.e. 1.27 Δm² L / E
+
+function oscProb(a, L, E) {
+  // P(α→β) = δαβ − 4 Σ_{i>j} U_αi U_βi U_αj U_βj sin²(1.27 Δm²_ij L/E)
+  const pairs = [[1,0,dm2[21]], [2,0,dm2[31]], [2,1,dm2[32]]];
+  const P = [0,0,0];
+  for (let b = 0; b < 3; b++) {
+    let p = a === b ? 1 : 0;
+    for (const [i,j,d] of pairs) {
+      const s = Math.sin(K * d * L / E);
+      p -= 4 * U[a][i]*U[b][i]*U[a][j]*U[b][j] * s*s;
+    }
+    P[b] = Math.max(0, p);
+  }
+  return P;
+}
+
+// ---------- Game ----------
+const FL = [
+  { name:'νₑ', long:'electron', col:'#3fa9ff' },
+  { name:'ν_μ', long:'muon',    col:'#4be38a' },
+  { name:'ν_τ', long:'tau',     col:'#ff5c8a' },
+];
+const cv = document.getElementById('c'), ctx = cv.getContext('2d');
+const W = cv.width, H = cv.height, DET_W = 110, DET_H = 18;
+const DEPTH_MIN = 220, DEPTH_MAX = H - 30;   // detector depth limits (= baseline L at detection)
+const XSEC = 650;  // interaction length scale: P(detect) = 1 − exp(−E·depth/XSEC); low E needs more depth
+const $ = id => document.getElementById(id);
+
+let duration, timeLeft, source, nus, parts, det, score, lives, level, spawnT, running, paused, last, keys = {}, caught, flash;
+
+function reset(src) {
+  duration = readDuration(); if (!duration) return; timeLeft = duration;
+  source = src; nus = []; parts = []; score = 0; lives = 10; level = 1; spawnT = 0; caught = 0; flash = null;
+  det = { x: W/2, vx: 0, y: DEPTH_MAX - 60 };
+  running = true; paused = false;
+  $('tgt').textContent = FL[src].name; $('tgt').style.color = FL[src].col;
+  updHud(); $('overlay').style.display = 'none';
+  last = performance.now(); requestAnimationFrame(loop);
+}
+
+function spawn() {
+  const E = 0.6 + Math.random() * (1.4 + level * 0.15);   // energy (arb. GeV-ish)
+  nus.push({
+    x: 20 + Math.random() * (W - 40), y: -10,
+    E, v: 60 + E * 75 + level * 6,                        // higher energy → faster
+    L: 0, trail: [],
+  });
+}
+
+function flavourAt(n) {
+  const P = oscProb(source, n.L, n.E);
+  let f = 0; for (let i = 1; i < 3; i++) if (P[i] > P[f]) f = i;
+  return { P, f };
+}
+
+function burst(x, y, col, k = 18) {
+  for (let i = 0; i < k; i++) {
+    const a = Math.random()*Math.PI*2, s = 40 + Math.random()*160;
+    parts.push({ x, y, vx: Math.cos(a)*s, vy: Math.sin(a)*s - 60, t: 0.6 + Math.random()*0.4, col });
+  }
+}
+
+function updHud() {
+  $('score').textContent = score; $('lives').textContent = lives; $('level').textContent = level;
+  $('depth').textContent = Math.round(det.y);
+  const t = Math.ceil(timeLeft); $('time').textContent = Math.floor(t/60) + ':' + String(t%60).padStart(2,'0');
+}
+
+function step(dt) {
+  // detector
+  const acc = 2600, max = 520;
+  if (keys.left)  det.vx -= acc*dt;
+  if (keys.right) det.vx += acc*dt;
+  if (!keys.left && !keys.right) det.vx *= Math.pow(0.0005, dt);
+  det.vx = Math.max(-max, Math.min(max, det.vx));
+  if (pointerX != null) { det.x += (pointerX - det.x) * Math.min(1, dt*14); det.vx = 0; }
+  det.x = Math.max(DET_W/2, Math.min(W - DET_W/2, det.x + det.vx*dt));
+
+  if (keys.up)   det.y -= 220*dt;
+  if (keys.down) det.y += 220*dt;
+  det.y = Math.max(DEPTH_MIN, Math.min(DEPTH_MAX, det.y));
+  timeLeft -= dt; updHud();
+  if (timeLeft <= 0) { timeLeft = 0; updHud(); return gameOver(true); }
+
+  spawnT -= dt;
+  if (spawnT <= 0) { spawn(); spawnT = Math.max(0.28, 1.1 - level*0.07) * (0.6 + Math.random()*0.8); }
+
+  for (let i = nus.length - 1; i >= 0; i--) {
+    const n = nus[i];
+    const dy = n.v * dt; n.y += dy; n.L += dy;
+    n.trail.push([n.x, n.y, flavourAt(n).f]); if (n.trail.length > 14) n.trail.shift();
+    const hit = n.y >= det.y - 6 && n.y <= det.y + DET_H && Math.abs(n.x - det.x) <= DET_W/2 + 6;
+    if (hit && !n.passed && Math.random() > 1 - Math.exp(-n.E * det.y / XSEC)) {
+      n.passed = true;   // didn't interact: passes straight through
+      flash = { col: '#8a90b0', t: 0, txt: 'passed through', x: n.x };
+    } else if (hit && !n.passed) {
+      const { f } = flavourAt(n);
+      if (f === source) {
+        const pts = Math.round(10 * n.E); score += pts; caught++;
+        burst(n.x, det.y, FL[f].col); flash = { col: FL[f].col, t: 0.15, txt: '+' + pts, x: n.x };
+        if (caught % 12 === 0) level++;
+      } else {
+        lives--; burst(n.x, det.y, '#ffffff', 26);
+        flash = { col: '#ff3030', t: 0.3, txt: FL[f].name + '  −1 ♥', x: n.x };
+      }
+      nus.splice(i, 1); updHud();
+      if (lives <= 0) return gameOver();
+    } else if (n.y > H + 10) nus.splice(i, 1);
+  }
+  for (let i = parts.length - 1; i >= 0; i--) {
+    const p = parts[i]; p.t -= dt; p.x += p.vx*dt; p.y += p.vy*dt; p.vy += 300*dt;
+    if (p.t <= 0) parts.splice(i, 1);
+  }
+  if (flash) { flash.t -= dt; if (flash.t < -0.6) flash = null; }
+}
+
+function draw() {
+  ctx.clearRect(0, 0, W, H);
+  // source strip on the ceiling
+  ctx.fillStyle = FL[source].col; ctx.globalAlpha = 0.25; ctx.fillRect(0, 0, W, 6); ctx.globalAlpha = 1;
+  // baseline ruler (distance travelled)
+  ctx.fillStyle = '#2a2f55'; ctx.font = '10px system-ui';
+  for (let y = 100; y < H; y += 100) { ctx.fillRect(0, y, 8, 1); ctx.fillText('L=' + y, 10, y + 3); }
+
+  for (const n of nus) {
+    const { P, f } = flavourAt(n);
+    for (let k = 0; k < n.trail.length; k++) {
+      const [tx, ty, tf] = n.trail[k];
+      ctx.globalAlpha = k / n.trail.length * 0.5; ctx.fillStyle = FL[tf].col;
+      ctx.beginPath(); ctx.arc(tx, ty, 2 + n.E, 0, 7); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+    const r = 5 + n.E * 2.2;
+    if (n.passed) ctx.globalAlpha = 0.3;
+    ctx.shadowColor = FL[f].col; ctx.shadowBlur = 14;
+    ctx.fillStyle = FL[f].col; ctx.beginPath(); ctx.arc(n.x, n.y, r, 0, 7); ctx.fill();
+    ctx.shadowBlur = 0;
+    // flavour-probability ring
+    let a0 = -Math.PI/2;
+    for (let b = 0; b < 3; b++) {
+      const a1 = a0 + P[b] * Math.PI * 2;
+      ctx.strokeStyle = FL[b].col; ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.arc(n.x, n.y, r + 4, a0, a1); ctx.stroke(); a0 = a1;
+    }
+  }
+  for (const p of parts) {
+    ctx.globalAlpha = Math.max(0, p.t); ctx.fillStyle = p.col; ctx.fillRect(p.x, p.y, 3, 3);
+  }
+  ctx.globalAlpha = 1;
+
+  // detector
+  const g = ctx.createLinearGradient(0, det.y, 0, det.y + DET_H);
+  g.addColorStop(0, FL[source].col); g.addColorStop(1, '#111');
+  ctx.fillStyle = g; ctx.shadowColor = FL[source].col; ctx.shadowBlur = 16;
+  ctx.fillRect(det.x - DET_W/2, det.y, DET_W, DET_H); ctx.shadowBlur = 0;
+  ctx.fillStyle = '#000'; ctx.font = 'bold 12px system-ui'; ctx.textAlign = 'center';
+  ctx.fillText('detect ' + FL[source].name, det.x, det.y + 13);
+  ctx.fillStyle = '#8a90b0'; ctx.font = '11px system-ui';
+  ctx.fillText('depth ' + Math.round(det.y) + '  ·  P(det | E=1) ' + Math.round(100*(1-Math.exp(-det.y/XSEC))) + '%', det.x, det.y + DET_H + 13);
+  ctx.textAlign = 'left';
+  ctx.strokeStyle = '#23284a'; ctx.setLineDash([4,6]); ctx.beginPath();
+  ctx.moveTo(0, DEPTH_MIN); ctx.lineTo(W, DEPTH_MIN); ctx.moveTo(0, DEPTH_MAX + DET_H); ctx.lineTo(W, DEPTH_MAX + DET_H); ctx.stroke(); ctx.setLineDash([]);
+
+  if (flash) {
+    if (flash.t > 0) { ctx.fillStyle = flash.col; ctx.globalAlpha = 0.18; ctx.fillRect(0,0,W,H); ctx.globalAlpha = 1; }
+    ctx.fillStyle = flash.col === '#ff3030' ? '#ff6060' : flash.col; ctx.font = 'bold 16px system-ui';
+    ctx.textAlign = 'center'; ctx.fillText(flash.txt, flash.x, det.y - 14 + flash.t*30); ctx.textAlign = 'left';
+  }
+  // legend
+  ctx.font = '12px system-ui';
+  FL.forEach((fl, i) => { ctx.fillStyle = fl.col; ctx.fillText('● ' + fl.name, W - 170 + i*55, 22); });
+  if (paused) { ctx.fillStyle = '#fff'; ctx.font = 'bold 32px system-ui'; ctx.textAlign='center';
+    ctx.fillText('PAUSED', W/2, H/2); ctx.textAlign='left'; }
+}
+
+function loop(t) {
+  if (!running) return;
+  const dt = Math.min(0.05, (t - last) / 1000); last = t;
+  if (!paused) step(dt);
+  if (running) draw();
+  requestAnimationFrame(loop);
+}
+
+function gameOver(timeUp) {
+  running = false; draw();
+  showPanel(`<h2>${timeUp ? 'Time up!' : 'Out of lives!'}</h2>
+    <p>Final score: <b>${score}</b> · ${caught} ${FL[source].name} detected · reached level ${level}</p>`);
+}
+
+let durChoice = 60, customMin = 3;
+const sel = v => durChoice === v ? 'checked' : '';
+function readDuration() {
+  const c = document.querySelector('input[name=dur]:checked'); if (!c) return 60;
+  if (c.value !== 'custom') { durChoice = +c.value; return durChoice; }
+  const m = parseFloat($('customMin').value);
+  if (!(m > 0 && m <= 60)) { alert('Enter a custom time between 0.5 and 60 minutes'); return 0; }
+  durChoice = 'custom'; customMin = m; return m * 60;
+}
+function showPanel(extra = '') {
+  $('panel').innerHTML = extra + `
+    <h2 style="margin-top:${extra ? 16 : 0}px">Choose your source flavour</h2>
+    <p>Neutrinos rain from the ceiling, all born as the flavour you pick. As they travel they
+       <b>oscillate</b> — the chance of each flavour depends on <i>sin²(1.27 Δm² L / E)</i>.</p>
+    <ul>
+      <li>Catch neutrinos that are <b>still your source flavour</b> when they reach the detector → points (more for high energy).</li>
+      <li>Catch an <b>oscillated</b> one → lose a life. You have 10.</li>
+      <li>Big, bright neutrinos are <b>high energy</b>: they fall faster and oscillate over longer distances.</li>
+      <li><b>↑ / ↓</b> changes detector depth. Deeper = longer baseline L (more oscillation) but a higher chance to interact: low-energy neutrinos often pass straight through a shallow detector.</li>
+      <li>The ring around each neutrino shows its current flavour probabilities; its core colour is the dominant flavour.</li>
+    </ul>
+    <h3>Run time</h3>
+    <div class="btns" id="durs">
+      <label><input type="radio" name="dur" value="60" ${sel(60)}> 1 min</label>
+      <label><input type="radio" name="dur" value="120" ${sel(120)}> 2 min</label>
+      <label><input type="radio" name="dur" value="300" ${sel(300)}> 5 min</label>
+      <label><input type="radio" name="dur" value="custom" ${sel('custom')}> Custom
+        <input id="customMin" type="number" min="0.5" max="60" step="0.5" value="${customMin}" style="width:64px"> min</label>
+    </div>
+    <h3>Source flavour</h3>
+    <div class="btns">
+      <button class="e" onclick="reset(0)">νₑ electron</button>
+      <button class="mu" onclick="reset(1)">ν_μ muon</button>
+      <button class="tau" onclick="reset(2)">ν_τ tau</button>
+    </div>
+    <p><small>Mixing angles are exaggerated for gameplay (θ₁₂=40°, θ₁₃=30°, θ₂₃=45°).</small></p>`;
+  $('overlay').style.display = 'flex';
+}
+
+// ---------- Input ----------
+addEventListener('keydown', e => {
+  if (['ArrowLeft','a','A'].includes(e.key)) { keys.left = true; pointerX = null; }
+  if (['ArrowRight','d','D'].includes(e.key)) { keys.right = true; pointerX = null; }
+  if (e.key === 'ArrowUp')   { keys.up = true; e.preventDefault(); }
+  if (e.key === 'ArrowDown') { keys.down = true; e.preventDefault(); }
+  if ((e.key === 'p' || e.key === 'P') && running) paused = !paused;
+});
+addEventListener('keyup', e => {
+  if (['ArrowLeft','a','A'].includes(e.key)) keys.left = false;
+  if (['ArrowRight','d','D'].includes(e.key)) keys.right = false;
+  if (e.key === 'ArrowUp') keys.up = false;
+  if (e.key === 'ArrowDown') keys.down = false;
+});
+let pointerX = null;
+cv.addEventListener('pointermove', e => {
+  const r = cv.getBoundingClientRect(); pointerX = (e.clientX - r.left) * W / r.width;
+});
+cv.addEventListener('pointerleave', () => pointerX = null);
+
+showPanel();
+</script>
+</body>
+</html>
