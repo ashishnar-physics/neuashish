@@ -94,10 +94,12 @@ const FL = [
 const cv = document.getElementById('c'), ctx = cv.getContext('2d');
 const W = cv.width, H = cv.height, DET_W = 110, DET_H = 18;
 // The detector sits on the floor and grows taller (thicker target) instead of moving down.
-const FLOOR = H - 22, LEN_MIN = DET_H, LEN_MAX = 300;
+// Detector's top face is fixed at the baseline (75% of the screen height from the ceiling);
+// it extends downward and can grow at most until it reaches the bottom of the screen.
+const BASELINE = Math.round(0.75 * H), LEN_MIN = DET_H, LEN_MAX = H - BASELINE;
 // Interaction length: chance to interact while crossing thickness l is 1 − exp(−E·l/XSEC),
 // so low-energy neutrinos need a thicker detector.
-const XSEC = 260;
+const XSEC = 100;
 const $ = id => document.getElementById(id);
 
 let duration, timeLeft, source, nus, parts, det, score, level, spawnT, running, paused, last, keys = {}, caught, flash;
@@ -106,7 +108,7 @@ function reset(src) {
   readSettings();
   duration = readDuration(); if (!duration) return; timeLeft = duration;
   source = src; nus = []; parts = []; score = 0; level = 1; spawnT = 0; caught = 0; flash = null;
-  det = { x: W/2, vx: 0, len: LEN_MIN, get y() { return FLOOR - this.len; } };
+  det = { x: W/2, vx: 0, len: LEN_MIN, y: BASELINE, get bottom() { return this.y + this.len; } };
   running = true; paused = false;
   $('tgt').textContent = FL[src].name; $('tgt').style.color = FL[src].col;
   updHud(); $('overlay').style.display = 'none';
@@ -166,11 +168,11 @@ function step(dt) {
     const n = nus[i];
     const dy = n.v * dt; n.y += dy; n.L += dy;
     n.trail.push([n.x, n.y, flavourAt(n).f]); if (n.trail.length > 14) n.trail.shift();
-    const inside = n.y >= det.y && n.y <= FLOOR && Math.abs(n.x - det.x) <= DET_W/2 + 6;
+    const inside = n.y >= det.y && n.y <= det.bottom && Math.abs(n.x - det.x) <= DET_W/2 + 6;
     if (inside) n.entered = true;
     // interaction chance for the slice dy crossed this frame inside the detector volume
     const interacts = inside && !n.passed && Math.random() < 1 - Math.exp(-n.E * dy / XSEC);
-    if (n.entered && !n.passed && n.y > FLOOR) {
+    if (n.entered && !n.passed && n.y > det.bottom) {
       n.passed = true;   // crossed the whole detector without interacting
       SFX.pass();
       flash = { col: '#8a90b0', t: 0, txt: 'passed through', x: n.x };
@@ -229,7 +231,7 @@ function draw() {
   ctx.globalAlpha = 1;
 
   // detector
-  const g = ctx.createLinearGradient(0, det.y, 0, FLOOR);
+  const g = ctx.createLinearGradient(0, det.y, 0, det.bottom);
   g.addColorStop(0, FL[source].col); g.addColorStop(Math.min(1, DET_H / det.len), FL[source].col + '66'); g.addColorStop(1, '#111a');
   ctx.fillStyle = g; ctx.shadowColor = FL[source].col; ctx.shadowBlur = 16;
   ctx.fillRect(det.x - DET_W/2, det.y, DET_W, det.len); ctx.shadowBlur = 0;
@@ -237,10 +239,10 @@ function draw() {
   ctx.fillStyle = '#000'; ctx.font = 'bold 12px system-ui'; ctx.textAlign = 'center';
   ctx.fillText('detect ' + FL[source].name, det.x, det.y + 13);
   ctx.fillStyle = '#8a90b0'; ctx.font = '11px system-ui';
-  ctx.fillText('thickness ' + Math.round(det.len) + '  ·  P(det | E=1) ' + Math.round(100*(1-Math.exp(-det.len/XSEC))) + '%', det.x, FLOOR + 15);
+  ctx.fillText('thickness ' + Math.round(det.len) + '  ·  P(det | E=1) ' + Math.round(100*(1-Math.exp(-det.len/XSEC))) + '%', det.x, Math.min(det.bottom + 15, H - 6));
   ctx.textAlign = 'left';
   ctx.strokeStyle = '#23284a'; ctx.setLineDash([4,6]); ctx.beginPath();
-  ctx.moveTo(0, FLOOR - LEN_MAX); ctx.lineTo(W, FLOOR - LEN_MAX); ctx.moveTo(0, FLOOR); ctx.lineTo(W, FLOOR); ctx.stroke(); ctx.setLineDash([]);
+  ctx.moveTo(0, BASELINE); ctx.lineTo(W, BASELINE); ctx.stroke(); ctx.setLineDash([]);
 
   if (flash) {
     if (flash.t > 0) { ctx.fillStyle = flash.col; ctx.globalAlpha = 0.18; ctx.fillRect(0,0,W,H); ctx.globalAlpha = 1; }
@@ -349,7 +351,7 @@ function showPanel(extra = '') {
       <li>Catch neutrinos that are <b>still your source flavour</b> when they reach the detector → points (more for high energy).</li>
       <li>Catch an <b>oscillated</b> one → −${WRONG_PENALTY} points. No lives: just beat the clock.</li>
       <li>Big, bright neutrinos are <b>high energy</b>: they fall faster and oscillate over longer distances.</li>
-      <li>Hold <b>↓</b> to make the detector <b>taller</b> (it grows up from the floor); release it and it shrinks back at the sensitivity below (hold <b>↑</b> to shrink faster). A thicker detector gives neutrinos more material to interact in, so low-energy ones that would slip through a thin detector get caught — but it also catches them earlier and over a wider range of distances L, so the flavour you see can differ.</li>
+      <li>Hold <b>↓</b> to make the detector <b>deeper</b> (its top stays at the baseline, 75% down from the ceiling, and it extends down as far as the bottom of the screen); release it and it shrinks back at the sensitivity below (hold <b>↑</b> to shrink faster). A thicker detector gives neutrinos more material to interact in, so low-energy ones that would slip through a thin detector get caught — but deeper interactions happen over a wider range of distances L, so the flavour you see can differ.</li>
       <li>The ring around each neutrino shows its current flavour probabilities; its core colour is the dominant flavour.</li>
     </ul>
     <h3>Run time</h3>
