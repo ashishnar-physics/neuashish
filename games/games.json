@@ -1,5 +1,16 @@
 [
  {
+  "slug": "neutrino-catcher-v2",
+  "title": "Neutrino Catcher v2",
+  "icon": "ν²",
+  "summary": "The sequel: move your detector deeper or shallower to trade oscillation baseline against interaction probability, and race the clock with timed runs.",
+  "tags": [
+   "Neutrino oscillations",
+   "Detector depth",
+   "Timed"
+  ]
+ },
+ {
   "slug": "neutrino-catcher",
   "title": "Neutrino Catcher",
   "icon": "ν",
