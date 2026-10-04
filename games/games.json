@@ -1,6 +1,6 @@
 [
  {
-  "slug": "astro-tracer",
+  "slug": "astrotracer",
   "title": "AstroTracer",
   "icon": "A",
   "summary": "Trace a transient and a steady source",
@@ -8,7 +8,7 @@
    "Multimessenger Sources",
    "Astronomy"
   ]
- }
+ },
  {
   "slug": "neutrino-catcher-v2",
   "title": "Neutrino Catcher v2",
