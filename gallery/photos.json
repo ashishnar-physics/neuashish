@@ -1,15 +1,15 @@
 [
  {
-  "src": "images/ml4hep-tutorial-tifr.jpg",
-  "caption": "Tutorial session on Machine Learning in Neutrino Telescopes at ML4HEP (Machine Learning School), TIFR, Mumbai",
+  "src": "images/nobel-2026-talk.jpg",
+  "caption": "Public talk on neutrino astronomy and the 2026 Nobel Prize in Physics",
   "w": 1280,
   "h": 960
  },
  {
-  "src": "images/asi-2026-poster.jpg",
-  "caption": "Presenting my work at ASI 2026",
-  "w": 960,
-  "h": 1280
+  "src": "images/ml4hep-tutorial-tifr.jpg",
+  "caption": "Tutorial session on Machine Learning in Neutrino Telescopes at ML4HEP (Machine Learning School), TIFR, Mumbai",
+  "w": 1280,
+  "h": 960
  },
  {
   "src": "images/ml4hep-2023-icts.jpg",
@@ -22,10 +22,6 @@
   "caption": "Assembly of half LOM18 before testing",
   "w": 528,
   "h": 939
- },
-  {
-  "src": "images/caen1742",
-  "caption": "Setting up trigger for experiment using VME(CAEN1742)"
  },
  {
   "src": "../assets/lab.jpg",
