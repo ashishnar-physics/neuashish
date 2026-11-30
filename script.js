@@ -282,8 +282,9 @@ if (pubList) fetch("publications.json")
   if (!cards.length || !window.matchMedia("(hover: hover)").matches) return;
   const place = () => cards.forEach(c => {
     const h = c.querySelector("h3"), cs = getComputedStyle(c);
-    const inner = c.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
-    c.style.setProperty("--center", Math.max(0, (inner - h.offsetHeight) / 2) + "px");
+    c.style.setProperty("--title-h", h.offsetHeight + "px");   // space the details below a title of any length
+    const inner2 = c.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+    c.style.setProperty("--center", Math.max(0, (inner2 - h.offsetHeight) / 2) + "px");
   });
   place();
   window.addEventListener("resize", place);
