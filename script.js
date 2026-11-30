@@ -248,3 +248,30 @@ if (pubList) fetch("publications.json")
   if (reduceMotion) { for (let i = 0; i < 300; i++) step(1 / 60); draw(); }
   else requestAnimationFrame(frame);
 })();
+
+// Immersive touches: cover parallax and scroll-reveal of section content.
+(() => {
+  const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (reduce) return;
+  const hero = document.querySelector(".hero");
+  if (hero && window.matchMedia("(hover: hover)").matches) {
+    hero.addEventListener("mousemove", e => {
+      const r = hero.getBoundingClientRect();
+      hero.style.setProperty("--px", ((e.clientX - r.left) / r.width - 0.5) * -24 + "px");
+      hero.style.setProperty("--py", ((e.clientY - r.top) / r.height - 0.5) * -16 + "px");
+    });
+    hero.addEventListener("mouseleave", () => { hero.style.setProperty("--px", "0px"); hero.style.setProperty("--py", "0px"); });
+  }
+  if (!("IntersectionObserver" in window)) return;
+  const targets = document.querySelectorAll(
+    "main > section > h2, main > section > p, main > section > figure, .about-text > p, .cards > *, .timeline > li, .tags, .profile-links, .contact > li, .masonry-preview, .blog-list, .pubs, .pub-disclaimer");
+  const io = new IntersectionObserver(entries => entries.forEach(en => {
+    if (en.isIntersecting) { en.target.classList.add("in"); io.unobserve(en.target); }
+  }), { rootMargin: "0px 0px -8% 0px", threshold: 0.08 });
+  targets.forEach(el => {
+    const sibs = [...el.parentElement.children].filter(c => c.matches(el.tagName.toLowerCase() + (el.className ? "" : "")));
+    el.style.setProperty("--d", Math.min(sibs.indexOf(el), 5) * 0.08 + "s");
+    el.classList.add("reveal");
+    io.observe(el);
+  });
+})();
