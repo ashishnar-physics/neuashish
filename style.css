@@ -254,3 +254,5 @@ a.tile{cursor:pointer}
   .hero::before{transition:none}
   .reveal{opacity:1;transform:none;transition:none}
 }
+/* Show the whole photo, uncropped */
+.wide.full{max-height:none;height:auto;object-fit:contain}
