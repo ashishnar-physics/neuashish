@@ -275,3 +275,17 @@ if (pubList) fetch("publications.json")
     io.observe(el);
   });
 })();
+
+// Title-only cards: centre each title vertically in its card until hovered.
+(() => {
+  const cards = document.querySelectorAll(".reveal-card");
+  if (!cards.length || !window.matchMedia("(hover: hover)").matches) return;
+  const place = () => cards.forEach(c => {
+    const h = c.querySelector("h3"), cs = getComputedStyle(c);
+    const inner = c.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+    c.style.setProperty("--center", Math.max(0, (inner - h.offsetHeight) / 2) + "px");
+  });
+  place();
+  window.addEventListener("resize", place);
+  if (document.fonts) document.fonts.ready.then(place);
+})();
