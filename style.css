@@ -263,7 +263,7 @@ a.tile{cursor:pointer}
   .reveal-card>h3,.reveal-card>p{grid-area:1/1;align-self:start;margin:0}
   .reveal-card h3{transform:translateY(var(--center,0px));transition:transform .45s ease}
   .reveal-card h3::after{content:"\00a0+";color:var(--accent);font-weight:400;transition:opacity .3s}
-  .reveal-card p{padding-top:2.3em;opacity:0;transition:opacity .4s ease .05s}
+  .reveal-card p{padding-top:calc(var(--title-h,1.6em) + .7em);opacity:0;transition:opacity .4s ease .05s}
   .reveal-card:hover h3,.reveal-card:focus h3{transform:none}
   .reveal-card:hover h3::after,.reveal-card:focus h3::after{opacity:0}
   .reveal-card:hover p,.reveal-card:focus p{opacity:1}
