@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Recommended | Ashish Narayan</title>
+<meta name="description" content="A curated list of papers, videos, articles and talks by other people that Ashish Narayan recommends.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>ν</text></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Orbitron:wght@600;700&family=JetBrains+Mono:wght@400;500&family=Playfair+Display:ital,wght@0,600;1,600&family=Noto+Sans+Devanagari:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<canvas id="circuit-bg" aria-hidden="true"></canvas>
+<div class="topbar">
+  <nav class="container">
+    <a class="brand" href="../">Ashish Narayan</a>
+    <button class="menu-toggle" aria-label="Toggle menu" aria-expanded="false">☰</button>
+    <div class="nav-links">
+      <a href="../#about">About</a><a href="../#research">Research</a><a href="../#publications">Publications</a><a href="../#experience">Experience</a>
+      <a href="../#teaching">Teaching</a><a href="../blog/">Blog</a><a href="../gallery/">Gallery</a><a href="./" aria-current="page">Recommended</a><a href="https://neuplay.pages.dev" target="_blank" rel="noopener">Projects ↗</a><a href="../assets/Ashish_Narayan_CV.pdf">CV ↓</a><a href="../#contact">Contact</a><a href="../#bhautiki" lang="hi">भौतिकी</a>
+    </div>
+  </nav>
+</div>
+<main class="blog-main">
+<section class="container rec-header">
+  <h1 class="rec-title">Recommended <em>Content</em></h1>
+  <p class="rec-intro">A curated list of articles, research papers, videos and talks <strong>made by other people</strong> that I learned from and think are worth your time. Search or filter by topic and format to find what interests you.</p>
+  <p class="rec-note"><strong>Not my work.</strong> Everything here belongs to its original creators, credited on each card. Links open the original source.</p>
+  <div class="rec-controls">
+    <label class="rec-search"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <input id="rec-q" type="search" placeholder="Search titles, creators, keywords…" aria-label="Search"></label>
+    <select id="rec-topic" aria-label="Topic"><option value="">All topics</option></select>
+    <select id="rec-format" aria-label="Format"><option value="">All formats</option></select>
+    <span id="rec-count" class="rec-count"></span>
+  </div>
+</section>
+<section class="container">
+  <div id="rec-grid" class="rec-grid"></div>
+</section>
+</main>
+<footer>© <span id="year">2026</span> Ashish Narayan</footer>
+<script src="../script.js"></script>
+<script src="recommended.js"></script>
+</body>
+</html>
