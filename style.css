@@ -221,3 +221,6 @@ a.tile{cursor:pointer}
   .nav-links.open{display:flex}
   .nav-links a{padding:12px 20px;border-top:1px solid rgba(255,255,255,.1);font-size:1rem}
 }
+.about-text{max-width:860px}
+.about-text p{font-size:1.05rem;line-height:1.8;margin:0 0 1.1em}
+.about-text strong{color:var(--accent);font-weight:600}
