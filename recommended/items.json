@@ -1,0 +1,43 @@
+[
+ {
+  "title": "Evidence for High-Energy Extraterrestrial Neutrinos at the IceCube Detector",
+  "url": "https://doi.org/10.1126/science.1242856",
+  "format": "Paper",
+  "source": "Science 342, 1242856",
+  "date": "2013-11",
+  "authors": "IceCube Collaboration",
+  "topics": [
+   "Neutrino astronomy",
+   "IceCube"
+  ],
+  "why": "The result that opened high-energy neutrino astronomy: the first evidence for an astrophysical neutrino flux."
+ },
+ {
+  "title": "Evidence for neutrino emission from the nearby active galaxy NGC 1068",
+  "url": "https://doi.org/10.1126/science.abg3395",
+  "format": "Paper",
+  "source": "Science 378, 538",
+  "date": "2022-11",
+  "authors": "IceCube Collaboration",
+  "topics": [
+   "Neutrino astronomy",
+   "Multimessenger",
+   "IceCube"
+  ],
+  "why": "A clear example of how point-source searches work, and the first steady neutrino source seen at high significance."
+ },
+ {
+  "title": "Observation of high-energy neutrinos from the Galactic plane",
+  "url": "https://doi.org/10.1126/science.adc9818",
+  "format": "Paper",
+  "source": "Science 380, 1338",
+  "date": "2023-06",
+  "authors": "IceCube Collaboration",
+  "topics": [
+   "Neutrino astronomy",
+   "Machine learning",
+   "IceCube"
+  ],
+  "why": "Our own Galaxy seen in neutrinos, made possible by machine-learning event reconstruction of cascades."
+ }
+]
