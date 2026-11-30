@@ -7,7 +7,7 @@ a{color:var(--accent)}
 .container{max-width:1000px;margin:auto;padding-left:20px;padding-right:20px}
 .hero{position:relative;color:#fff;background:
   linear-gradient(100deg,rgba(5,16,38,.92) 0%,rgba(8,27,58,.78) 45%,rgba(8,27,58,.35) 100%),
-  url("https://commons.wikimedia.org/wiki/Special:FilePath/IceCube_Neutrino_Observatory_in_2023_02.jpg?width=1920") center 60%/cover no-repeat,
+  url("gallery/images/nobel-2026-talk.jpg") center 40%/cover no-repeat,
   linear-gradient(135deg,var(--hero),#123a73)}
 .photo-credit{position:absolute;right:12px;bottom:8px;font-size:.72rem;color:rgba(255,255,255,.7)}
 .photo-credit a{color:inherit}
@@ -94,8 +94,8 @@ a{color:var(--accent)}
 .nav-links a{color:#b9cdf0}
 .nav-links a:hover{color:var(--accent);text-shadow:var(--glow);text-decoration:none}
 .hero{background:
-  linear-gradient(100deg,rgba(3,8,18,.94) 0%,rgba(4,16,36,.8) 45%,rgba(0,60,90,.35) 100%),
-  url("https://commons.wikimedia.org/wiki/Special:FilePath/IceCube_Neutrino_Observatory_in_2023_02.jpg?width=1920") center 60%/cover no-repeat,
+  linear-gradient(100deg,rgba(3,8,18,.95) 0%,rgba(4,12,28,.88) 50%,rgba(3,10,24,.6) 100%),
+  url("gallery/images/nobel-2026-talk.jpg") center 40%/cover no-repeat,
   var(--hero);border-bottom:1px solid var(--border)}
 .btn{background:linear-gradient(90deg,#00b8d4,#7c4dff);box-shadow:var(--glow);border:0}
 .btn:hover{filter:brightness(1.15);box-shadow:0 0 26px rgba(0,229,255,.6)}
