@@ -1,0 +1,28 @@
+{
+ "active": false,
+ "banner": "📍 At a conference? See where to find me",
+ "headline": "Currently at TIFR, Mumbai",
+ "message": "Not at a conference right now. Here are the quickest ways to reach me and see my work. Scan a code with your phone camera.",
+ "event": null,
+ "links": [
+  {
+   "label": "My website",
+   "url": "https://ashishnar-physics.github.io/neuashish/",
+   "note": "Everything about me"
+  },
+  {
+   "label": "CV (PDF)",
+   "url": "https://ashishnar-physics.github.io/neuashish/assets/Ashish_Narayan_CV.pdf"
+  },
+  {
+   "label": "LinkedIn",
+   "url": "https://www.linkedin.com/in/ashish-narayan-nitr/"
+  },
+  {
+   "label": "NeuPlay",
+   "url": "https://neuplay.pages.dev",
+   "note": "Interactive neutrino physics playground"
+  }
+ ],
+ "work": []
+}
