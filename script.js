@@ -290,3 +290,16 @@ if (pubList) fetch("publications.json")
   window.addEventListener("resize", place);
   if (document.fonts) document.fonts.ready.then(place);
 })();
+
+// Home page: when status/status.json is "active", show a banner linking to the Status page.
+(() => {
+  const hero = document.querySelector("header.hero");
+  if (!hero) return;
+  fetch("status/status.json", { cache: "no-cache" }).then(r => r.json()).then(st => {
+    if (!st.active) return;
+    const a = document.createElement("a");
+    a.className = "status-banner"; a.href = "status/";
+    a.textContent = st.banner || "📍 See where to find me this week";
+    hero.prepend(a);
+  }).catch(() => {});
+})();
